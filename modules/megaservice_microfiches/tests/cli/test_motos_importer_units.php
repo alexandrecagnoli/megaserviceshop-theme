@@ -198,6 +198,35 @@ check('buildRow sans virgule ni minuscule : nom_fr',      $couleur['nom_fr'],   
 check('normalizeLabel accents',  MotosImporter::normalizeLabel('Élan, vert'), 'ÉLAN VERT');
 check('normalizeLabel espaces',  MotosImporter::normalizeLabel('A,B ,  c'),   'A B C');
 
+// Une ligne par (modèle, couleur) : couleur normalisée, regroupement des serials.
+check('normalizeColor',        MotosImporter::normalizeColor('  black '),   'BLACK');
+check('normalizeColor vide',   MotosImporter::normalizeColor(''),           '');
+$g = MotosImporter::groupsByModelColor([
+    ['modelnumber' => '$M-A', 'couleurs' => 'BLACK',  'article_number' => 'F1'],
+    ['modelnumber' => '$M-A', 'couleurs' => 'black',  'article_number' => 'F1B'],
+    ['modelnumber' => '$M-A', 'couleurs' => 'ORANGE', 'article_number' => 'F2'],
+    ['modelnumber' => '$M-B', 'couleurs' => '',       'article_number' => 'G1'],
+]);
+check('groupes : 2 couleurs',          count($g['$M-A']),            2);
+check('groupes : serials regroupes',   $g['$M-A']['BLACK'],          ['F1', 'F1B']);
+check('groupes : sans couleur',        array_keys($g['$M-B']),       ['']);
+check('withColor deja present',        MotosImporter::withColor('1290 SUPER DUKE R BLACK 2023', 'BLACK'), '1290 SUPER DUKE R BLACK 2023');
+check('withColor avant annee',         MotosImporter::withColor('VITPILEN 401 2024', 'WHITE'),            'VITPILEN 401 WHITE 2024');
+check('withColor fin',                 MotosImporter::withColor('VITPILEN 401', 'WHITE'),                 'VITPILEN 401 WHITE');
+check('withColor sans couleur',        MotosImporter::withColor('VITPILEN 401 2024', ''),                 'VITPILEN 401 2024');
+$vit = MotosImporter::buildRow([
+    'modelnumber' => '$M-VITPILEN4012024', 'annee' => '2024', 'couleurs' => 'white',
+    'category_fr' => 'Vitpilen 401 2024', 'model_name_fr' => 'VITPILEN 401 2024', 'article_number' => 'F1',
+], 'HQV', true);
+check('buildRow couleur',              $vit['couleur'],  'WHITE');
+check('buildRow multi : core_name',    $vit['core_name'], 'VITPILEN 401 WHITE');
+check('buildRow multi : nom_fr',       $vit['nom_fr'],    'VITPILEN 401 WHITE 2024');
+$mono = MotosImporter::buildRow([
+    'modelnumber' => '$M-VITPILEN4012024', 'annee' => '2024', 'couleurs' => 'white',
+    'category_fr' => 'Vitpilen 401 2024', 'model_name_fr' => 'VITPILEN 401 2024', 'article_number' => 'F1',
+], 'HQV', false);
+check('buildRow mono : nom inchange',  $mono['nom_fr'],   'VITPILEN 401 2024');
+
 $trimmed = MotosImporter::buildRow([
     'modelnumber'   => '  $M-X 2024  ',
     'annee'         => ' 2024 ',
