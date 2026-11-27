@@ -52,6 +52,21 @@ class MotosImportReport
      */
     public $modelnumbers = [];
 
+    /**
+     * Clés (modelnumber|couleur) retenues par cet import. Le mode remplacement
+     * désactive ce que le fichier ne contient plus, couleur comprise : une
+     * couleur retirée d'un modèle ne doit pas rester proposée.
+     *
+     * @var array<string, true>
+     */
+    public $modelKeys = [];
+
+    /** @var int Lignes historiques (couleur vide) reprises par une couleur — id_moto conservé. */
+    public $legacyClaimed = 0;
+
+    /** @var int Lignes historiques restées sans couleur, désactivées car le modèle est désormais par couleur. */
+    public $legacyDeactivated = 0;
+
     /** @var float */
     private $startedAt;
     /** @var float|null */
@@ -80,6 +95,13 @@ class MotosImportReport
     {
         $this->autresFound[] = ['modelnumber' => $modelnumber, 'core_name' => $coreName];
     }
+
+    public function addModelKey(string $modelnumber, string $couleur): void
+    {
+        $this->modelKeys[$modelnumber . '|' . $couleur] = true;
+    }
+
+    public function addLegacyClaimed(int $n): void { $this->legacyClaimed += $n; }
 
     public function addModelnumber(string $modelnumber): void
     {
@@ -117,6 +139,9 @@ class MotosImportReport
             'updated'     => $this->rowsUpdated,
             'deduped'     => $this->rowsDeduped,
             'serials'     => $this->serialsLinked,
+            'colors'      => count($this->modelKeys),
+            'legacy_claimed'     => $this->legacyClaimed,
+            'legacy_deactivated' => $this->legacyDeactivated,
             'skipped'     => $this->rowsSkipped,
             'errors'      => count($this->errors),
             'autres'      => count($this->autresFound),
