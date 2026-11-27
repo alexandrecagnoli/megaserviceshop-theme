@@ -9,7 +9,7 @@
  * pouvoir être rejoués après correction d'une donnée source — ce qui est
  * précisément le cas du ticket REC-50.
  *
- * L'import est idempotent par construction : UNIQUE(modelnumber) +
+ * L'import est idempotent par construction : UNIQUE(modelnumber, couleur) +
  * INSERT ... ON DUPLICATE KEY UPDATE, donc les id_moto restent stables et les
  * microfiches qui pointent dessus ne cassent pas. `active`, `picture_cycle`,
  * `picture_moteur` et `date_add` ne sont volontairement pas réécrits.
@@ -109,6 +109,8 @@ printf("Insérées      : %d\n", $a['inserted']);
 printf("Mises à jour  : %d\n", $a['updated']);
 printf("Dédupliquées  : %d\n", $a['deduped']);
 printf("Serials liés  : %d\n", $a['serials']);
+printf("Couleurs (lignes par modèle × couleur) : %d\n", $a['colors']);
+printf("Lignes historiques reprises : %d ; désactivées : %d\n", $a['legacy_claimed'], $a['legacy_deactivated']);
 printf("Skippées      : %d\n", $a['skipped']);
 printf("Classées Autres : %d\n", $a['autres']);
 printf("Durée         : %d ms\n", $a['duration_ms']);
@@ -144,7 +146,9 @@ if (count($report->errors) > 0) {
 // sur `id_moto`, et une suppression casserait ces liens. Une moto désactivée
 // disparaît du front tout en gardant son identifiant.
 if ($replace) {
-    $seen = array_keys($report->modelnumbers);
+    // Clés « modelnumber|couleur » : une couleur retirée d'un modèle ne doit pas
+    // rester active, ni une ligne historique (couleur vide) que rien n'a reprise.
+    $seen = array_keys($report->modelKeys);
     if (!$seen) {
         fwrite(STDERR, "\nAucun MODELNUMBER retenu : remplacement annulé.\n");
         exit(1);
@@ -155,7 +159,7 @@ if ($replace) {
     $obsolete = (int) Db::getInstance()->getValue(
         'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ms_moto`
           WHERE `marque` = "' . pSQL($a['marque']) . '" AND `active` = 1
-            AND `modelnumber` NOT IN (' . $in . ')'
+            AND CONCAT(`modelnumber`, "|", `couleur`) NOT IN (' . $in . ')'
     );
 
     $actives = (int) Db::getInstance()->getValue(
@@ -183,7 +187,7 @@ if ($replace) {
             'UPDATE `' . _DB_PREFIX_ . 'ms_moto`
                 SET `active` = 0, `date_upd` = NOW()
               WHERE `marque` = "' . pSQL($a['marque']) . '" AND `active` = 1
-                AND `modelnumber` NOT IN (' . $in . ')'
+                AND CONCAT(`modelnumber`, "|", `couleur`) NOT IN (' . $in . ')'
         );
         printf("  désactivées : %d\n", $obsolete);
     } else {
