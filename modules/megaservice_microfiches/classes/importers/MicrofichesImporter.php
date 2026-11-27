@@ -192,9 +192,11 @@ class MicrofichesImporter
 
     private function resolveMotoId(string $serial): ?int
     {
+        // Via ms_moto_serial : le fichier d'un serial « frère » (autre couleur ou variante)
+        // doit retrouver sa moto, pas seulement celui que ms_moto a retenu.
         // NB : Db::getValue() ajoute automatiquement LIMIT 1 → ne PAS le mettre ici.
-        $sql = 'SELECT `id_moto` FROM `' . _DB_PREFIX_ . 'ms_moto` '
-             . "WHERE `serial_constructeur` = '" . pSQL($serial) . "'";
+        $sql = 'SELECT `id_moto` FROM `' . _DB_PREFIX_ . 'ms_moto_serial` '
+             . "WHERE `serial` = '" . pSQL($serial) . "'";
         $val = Db::getInstance()->getValue($sql);
         return ($val === false || $val === null || $val === '') ? null : (int) $val;
     }

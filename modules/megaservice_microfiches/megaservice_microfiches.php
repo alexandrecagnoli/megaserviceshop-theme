@@ -1249,11 +1249,11 @@ HTML;
         }
         $list = "'" . implode("','", array_map('pSQL', $serials)) . "'";
         $rows = Db::getInstance()->executeS(
-            'SELECT `serial_constructeur` FROM `' . _DB_PREFIX_ . 'ms_moto` '
-            . "WHERE `serial_constructeur` IN ($list)"
+            'SELECT `serial` FROM `' . _DB_PREFIX_ . 'ms_moto_serial` '
+            . "WHERE `serial` IN ($list)"
         );
 
-        return array_column((array) $rows, 'serial_constructeur');
+        return array_column((array) $rows, 'serial');
     }
 
     private function runMicrofichesImports(array $csvs): string
