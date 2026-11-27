@@ -1,7 +1,9 @@
 <?php
 /**
  * ObjectModel pour `ps_ms_moto` — 1 ligne = 1 modèle/année moto.
- * Clé naturelle = `modelnumber` (UNIQUE en base).
+ * Clé naturelle = (`modelnumber`, `couleur`) (UNIQUE en base) : une ligne par modèle
+ * et par couleur ; les serials constructeur d'une même couleur sont regroupés par
+ * la table fille ms_moto_serial.
  *
  * Notes :
  * - `marque` et `type` sont des ENUM SQL. ObjectModel ne supporte pas nativement
@@ -17,6 +19,7 @@ class MsMoto extends ObjectModel
     public $modelnumber;
     public $serial_constructeur;
     public $marque;
+    public $couleur = '';
     public $annee;
     public $category_fr;
     public $core_name;
@@ -52,6 +55,7 @@ class MsMoto extends ObjectModel
             'modelnumber'         => ['type' => self::TYPE_STRING, 'validate' => 'isAnything',    'required' => true, 'size' => 64],
             'serial_constructeur' => ['type' => self::TYPE_STRING, 'validate' => 'isAnything',    'size' => 32],
             'marque'              => ['type' => self::TYPE_STRING, 'validate' => 'isGenericName', 'required' => true, 'size' => 8],
+            'couleur'             => ['type' => self::TYPE_STRING, 'validate' => 'isAnything',    'size' => 32],
             'annee'               => ['type' => self::TYPE_INT,    'validate' => 'isUnsignedInt', 'required' => true],
             'category_fr'         => ['type' => self::TYPE_STRING, 'validate' => 'isAnything',    'required' => true, 'size' => 255],
             'core_name'           => ['type' => self::TYPE_STRING, 'validate' => 'isAnything',    'required' => true, 'size' => 255],
