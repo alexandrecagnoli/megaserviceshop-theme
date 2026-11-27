@@ -141,7 +141,8 @@ class Megaservice_microfichesVinlookupModuleFrontController extends ModuleFrontC
      * Rapproche la réponse d'un constructeur de notre référentiel.
      *
      * 1. Par CODE MODÈLE : les mots de 6 à 8 caractères du bandeau de résultat
-     *    sont testés contre ms_moto.serial_constructeur (même marque).
+     *    sont testés contre ms_moto_serial.serial (même marque) — tous les serials
+     *    d'un modèle, pas seulement celui que ms_moto a retenu.
      * 2. À défaut, par NOM + ANNÉE. Un même modèle porte un code différent selon le
      *    marché (ex. 690 Enduro R 2016 : F9703P8 en Europe, F9775P8 aux USA) et notre
      *    référentiel vient du catalogue européen — un VIN US, ou hors Europe, ne
@@ -161,12 +162,17 @@ class Megaservice_microfichesVinlookupModuleFrontController extends ModuleFrontC
                 return '"' . pSQL($t) . '"';
             }, $info['tokens']));
 
+            // Via la table fille ms_moto_serial : ms_moto ne garde qu'UN serial par
+            // modèle, or le constructeur répond avec celui du VIN, souvent un serial
+            // « frère » (autre couleur ou variante). Joindre ms_moto.serial_constructeur
+            // les rendait introuvables — 565 serials concernés (REC-86).
             $row = Db::getInstance()->getRow(
-                'SELECT `id_moto`, `annee`, `type`, `core_name`
-                 FROM `' . _DB_PREFIX_ . 'ms_moto`
-                 WHERE `marque` = "' . pSQL($marque) . '" AND `active` = 1
-                   AND `serial_constructeur` IN (' . $in . ')
-                 ORDER BY `id_moto` ASC'
+                'SELECT m.`id_moto`, m.`annee`, m.`type`, m.`core_name`
+                 FROM `' . _DB_PREFIX_ . 'ms_moto` m
+                 INNER JOIN `' . _DB_PREFIX_ . 'ms_moto_serial` s ON s.`id_moto` = m.`id_moto`
+                 WHERE m.`marque` = "' . pSQL($marque) . '" AND m.`active` = 1
+                   AND s.`serial` IN (' . $in . ')
+                 ORDER BY m.`id_moto` ASC'
             );
             if ($row) {
                 return $row;
