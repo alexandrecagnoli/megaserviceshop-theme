@@ -773,3 +773,21 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 - Non migrés vers la table fille : le pivot des microfiches par nom de fichier (`MicrofichesImporter::resolveMotoId`, `megaservice_microfiches.php`) et le rapprochement VIN (`vinlookup.php`), qui lisent encore `ms_moto.serial_constructeur`.
 
 **Statut** : 🟠 code commité, migration et réimport à passer sur la préprod.
+
+---
+
+## 🟠 ba_importer — FTPS exigé par ftp1.ktm.com, module tiers patché sur le serveur
+
+**Fichiers** : [scripts/cli/patch_ba_importer_ftps.php](scripts/cli/patch_ba_importer_ftps.php) · `modules/ba_importer/ba_importer.php` (l. 745) et `modules/ba_importer/classes/autoimport.php` (l. 110) — **sur le serveur uniquement**, le module n'est pas dans le dépôt.
+
+**Constat (27/11/2026)** : impossible de se connecter à `ftp1.ktm.com` depuis le module. Le serveur (Microsoft FTP Service) **exige FTPS** : en FTP clair, `ftp_login` échoue avec « Policy requires SSL ». `ba_importer` v1.1.33 appelle `ftp_connect()` (FTP clair) sans rien journaliser ; l'import manuel affichait « notftp », l'import automatique échouait en silence. Cyberduck, lui, fonctionnait en FTP/SSL.
+
+**Particularité du compte** : l'identifiant doit contenir l'hôte (`ftp1.ktm.com|Dealer_DI_FR`), sinon « 530 Valid hostname is expected ».
+
+**Correctif** : les deux `ftp_connect()` deviennent `ftp_ssl_connect()` avec repli sur `ftp_connect()`, et `ftp_close()` est étouffé (avertissement « SSL_read on shutdown » propre à IIS, affiché en mode dev). Le script est **idempotent** (`--check`, application, `--revert`), sauvegarde l'original en `*.bak-avant-ftps` et annule si la syntaxe casse.
+
+**Vérifié** : login FTPS OK, 17 fichiers listés, téléchargement complet de `0140_35_Z1_EUR_EN_csv.csv` (13,9 Mo, 69 484 lignes). Le parcours complet du module (clic dans le back-office, import automatique) n'a pas été rejoué de bout en bout.
+
+**Dette** : une mise à jour de `ba_importer` écrase le correctif — **rejouer le script** après toute mise à jour. Le script n'est pas déployé par la CI : à envoyer par `scp`.
+
+**Statut** : 🟠 patch actif sur la préprod.
