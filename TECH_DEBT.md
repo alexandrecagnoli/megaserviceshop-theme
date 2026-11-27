@@ -791,3 +791,23 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 **Dette** : une mise à jour de `ba_importer` écrase le correctif — **rejouer le script** après toute mise à jour. Le script n'est pas déployé par la CI : à envoyer par `scp`.
 
 **Statut** : 🟠 patch actif sur la préprod.
+
+---
+
+## 🟠 ba_importer — l'auto-appel du module reçoit 401 (HTTP auth du domaine) ; profil n°11 à revoir avant tout import
+
+**Fichiers** : `.htaccess` du site (serveur uniquement, sauvegarde `.htaccess.bak-avant-selfcall`) · `/var/www/vhosts/nuttyguru.com/.htaccess` (parent, root, NON modifié).
+
+**Constat (27/11/2026)** : `ba_importer` enchaîne ses lots en se rappelant lui-même par `curl` sur l'adresse publique, **sans identifiants** (`repeatImporter`, `classes/autoimport.php`). La préprod est protégée par l'auth Basic du `.htaccess` de l'abonnement → l'auto-appel recevait **401** et la chaîne s'arrêtait après le premier lot. nginx consomme l'en-tête `Authorization`, PHP ne peut donc pas le réutiliser.
+
+**Correctif** : le `.htaccess` du site (enfant) remplace les règles d'accès du parent ; on y recopie `valid-user` + les deux IP déjà autorisées et on ajoute l'IP du serveur (`93.90.201.182`). Effet limité à ce site. Vérifié : serveur → lui-même sans identifiants 200 ; depuis l'extérieur sans / avec mauvais mot de passe 401. En production (pas d'auth HTTP) le problème n'existe pas : retirer ce bloc.
+
+**Planification** : le module planifie en heure de Paris (le serveur est en UTC) et exige un appel **toutes les heures** (il remet son drapeau `imported` à zéro entre deux). Créneau saisi dans le module : profil 11, heure 1, tous les jours. La tâche système est **désactivée** (commentée dans le crontab) : voir ci-dessous.
+
+**⚠ Profil n°11 « MAJ_CONSTRUCTEUR_HQV » — à revoir AVANT d'activer** (fichier : liste de prix KTM `0140_35_Z1_EUR_EN_csv.csv`) :
+- `update_categories = more_categories` avec `Category = [12, 41, 14, 15, 372]` : chaque produit repéré par sa référence **recevrait ces catégories en plus**, y compris l'ancienne racine PowerParts 41 — alors que l'arbre a été reconstruit sous 533 (cf. scripts `rebuild_accessoires_tree`, `reassign_accessoires_products`).
+- Met à jour le prix d'achat fournisseur (`supplier_price_te`), `available_for_order` et la date de disponibilité ; `new_items = Ignore`.
+- `product_start = 57500` / `product_end = 69537` : reste d'un import interrompu, à remettre à zéro.
+- Le nom du profil dit « HQV », le fichier est KTM.
+
+**Statut** : 🟠 .htaccess corrigé ; import automatique NON activé tant que le profil n'est pas revu.
