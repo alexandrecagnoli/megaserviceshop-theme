@@ -64,27 +64,36 @@ class MotosImporter
             ));
         }
 
+        // Pré-passe : serials de chaque (modèle, couleur). Une moto livrée en plusieurs
+        // couleurs donne UNE ligne par couleur ; les serials d'une même couleur
+        // (variantes moteur / export) restent regroupés sur cette ligne.
+        $groups = self::groupsByModelColor((new CsvReader($csvPath))->rows());
+
         $reader = new CsvReader($csvPath);
         $report = new MotosImportReport($csvPath, $marque);
         $seen   = [];
 
         foreach ($reader->rows() as $row) {
             $report->incRowsRead();
-            $built = self::buildRow($row, $marque);
+            $mnRaw    = trim((string) ($row['modelnumber'] ?? ''));
+            $multi    = count($groups[$mnRaw] ?? []) > 1;
+            $built = self::buildRow($row, $marque, $multi);
             if ($built === null) {
                 $report->incRowsSkipped();
                 continue;
             }
-            $mn = $built['modelnumber'];
-            if (isset($seen[$mn])) {
-                // ms_moto garde une ligne par modèle, mais le serial écarté
-                // reste un identifiant valide pour la montabilité.
+            $mn  = $built['modelnumber'];
+            $key = $mn . '|' . $built['couleur'];
+            if (isset($seen[$key])) {
+                // Une ligne par (modèle, couleur) ; les autres serials de la même
+                // couleur restent des identifiants valides pour la montabilité.
                 $this->registerSerial($built, $report);
                 $report->incRowsDeduped();
                 continue;
             }
-            $seen[$mn] = true;
+            $seen[$key] = true;
             $report->addModelnumber($mn);
+            $report->addModelKey($mn, $built['couleur']);
 
             if ($built['type'] === MotosTaxonomy::TYPE_AUTRES) {
                 $report->addAutres($mn, $built['core_name']);
@@ -99,9 +108,14 @@ class MotosImporter
                 $report->addYearMismatch($mn, $built['annee'], $declared);
             }
 
+            if ($built['couleur'] !== '') {
+                $this->claimLegacyRow($built, $groups[$mn][$built['couleur']] ?? [], $report);
+            }
             $this->upsert($built, $report);
             $this->registerSerial($built, $report);
         }
+
+        $this->deactivateUnclaimedLegacy($marque, $seen, $report);
 
         $report->finish();
         return $report;
@@ -115,7 +129,7 @@ class MotosImporter
      * @param array<string, string|null> $csvRow Keys normalisées par CsvReader.
      * @return array<string, mixed>|null
      */
-    public static function buildRow(array $csvRow, string $marque): ?array
+    public static function buildRow(array $csvRow, string $marque, bool $multiColor = false): ?array
     {
         $mn = trim((string) ($csvRow['modelnumber'] ?? ''));
         if (strncmp($mn, self::MODELNUMBER_PREFIX, strlen(self::MODELNUMBER_PREFIX)) !== 0) {
@@ -135,6 +149,14 @@ class MotosImporter
         $nomFr      = trim((string) ($csvRow['model_name_fr'] ?? ''));
         if ($categoryFr === '' || $nomFr === '') {
             return null;
+        }
+
+        $couleur = self::normalizeColor((string) ($csvRow['couleurs'] ?? ''));
+        if ($multiColor && $couleur !== '') {
+            // Deux couleurs partageant un nom (« VITPILEN 401 2024 » noir ET blanc) ne se
+            // distingueraient pas dans la liste : on ajoute la couleur si le nom ne la porte pas.
+            $categoryFr = self::withColor($categoryFr, $couleur);
+            $nomFr      = self::withColor($nomFr, $couleur);
         }
 
         $serial = trim((string) ($csvRow['article_number'] ?? ''));
@@ -166,6 +188,7 @@ class MotosImporter
             'modelnumber'         => $mn,
             'serial_constructeur' => $serial !== '' ? $serial : null,
             'marque'              => $marque,
+            'couleur'             => $couleur,
             'annee'               => $annee,
             'category_fr'         => self::normalizeLabel($categoryFr),
             'core_name'           => self::normalizeLabel($coreName),
@@ -255,8 +278,8 @@ class MotosImporter
     /**
      * Rattache le serial d'une row à sa moto dans ms_moto_serial.
      *
-     * L'id_moto se lit par modelnumber : l'upsert de la 1ère occurrence a déjà
-     * eu lieu, donc la ligne existe pour les occurrences dédupliquées aussi.
+     * L'id_moto se lit par (modelnumber, couleur) : l'upsert de la 1ère occurrence
+     * a déjà eu lieu, donc la ligne existe pour les occurrences dédupliquées aussi.
      * Si l'upsert a échoué, le SELECT ne ramène rien et rien n'est inséré.
      */
     private function registerSerial(array $data, MotosImportReport $report): void
@@ -271,6 +294,7 @@ class MotosImporter
              SELECT "' . pSQL($data['serial_constructeur']) . '", `id_moto`, `marque`, NOW()
              FROM `' . _DB_PREFIX_ . 'ms_moto`
              WHERE `modelnumber` = "' . pSQL($data['modelnumber']) . '"
+               AND `couleur` = "' . pSQL($data['couleur']) . '"
              ON DUPLICATE KEY UPDATE `id_moto` = VALUES(`id_moto`), `marque` = VALUES(`marque`)'
         );
         if (!$ok) {
@@ -281,9 +305,133 @@ class MotosImporter
     }
 
     /**
+     * Serials de chaque (modelnumber, couleur) du fichier.
+     *
+     * @param iterable<array<string, string|null>> $rows rows normalisées par CsvReader
+     * @return array<string, array<string, string[]>> modelnumber => couleur => serials
+     */
+    public static function groupsByModelColor(iterable $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            $mn = trim((string) ($row['modelnumber'] ?? ''));
+            if ($mn === '') {
+                continue;
+            }
+            $c = self::normalizeColor((string) ($row['couleurs'] ?? ''));
+            $s = trim((string) ($row['article_number'] ?? ''));
+            if (!isset($out[$mn][$c])) {
+                $out[$mn][$c] = [];
+            }
+            if ($s !== '') {
+                $out[$mn][$c][$s] = $s;
+            }
+        }
+        foreach ($out as $mn => $byColor) {
+            foreach ($byColor as $c => $serials) {
+                $out[$mn][$c] = array_values($serials);
+            }
+        }
+
+        return $out;
+    }
+
+    /** Couleur du fichier ramenée à la clé stockée : majuscules, espaces compactés, 32 car. max. */
+    public static function normalizeColor(string $raw): string
+    {
+        $c = preg_replace('/\s+/u', ' ', trim($raw)) ?? '';
+
+        return mb_substr(mb_strtoupper($c, 'UTF-8'), 0, 32, 'UTF-8');
+    }
+
+    /**
+     * Fait porter la couleur à un libellé qui ne la nomme pas : « VITPILEN 401 2024 » →
+     * « VITPILEN 401 WHITE 2024 » (avant le millésime final s'il y en a un).
+     */
+    public static function withColor(string $label, string $color): string
+    {
+        $color = trim($color);
+        if ($color === '' || $label === '') {
+            return $label;
+        }
+        if (preg_match('/\b' . preg_quote($color, '/') . '\b/iu', $label) === 1) {
+            return $label;
+        }
+        if (preg_match('/^(.*?)\s+((?:19|20)\d{2})$/u', $label, $m) === 1) {
+            return trim($m[1]) . ' ' . $color . ' ' . $m[2];
+        }
+
+        return trim($label) . ' ' . $color;
+    }
+
+    /**
+     * Reprend la ligne HISTORIQUE (couleur vide) d'un modèle pour la couleur dont
+     * elle porte le serial : l'id_moto est conservé (microfiches, garage, URL).
+     * Sans ça, la migration 007 aurait créé un doublon de chaque moto.
+     *
+     * @param string[] $groupSerials serials du fichier pour ce (modèle, couleur)
+     */
+    private function claimLegacyRow(array $data, array $groupSerials, MotosImportReport $report): void
+    {
+        if ($groupSerials === []) {
+            return;
+        }
+        $in = '"' . implode('","', array_map('pSQL', $groupSerials)) . '"';
+        $db = Db::getInstance();
+        $ok = $db->execute(
+            'UPDATE `' . _DB_PREFIX_ . 'ms_moto`
+                SET `couleur` = "' . pSQL($data['couleur']) . '"
+              WHERE `modelnumber` = "' . pSQL($data['modelnumber']) . '"
+                AND `marque` = "' . pSQL($data['marque']) . '"
+                AND `couleur` = ""
+                AND `serial_constructeur` IN (' . $in . ')'
+        );
+        if ($ok) {
+            $report->addLegacyClaimed((int) $db->Affected_Rows());
+        } else {
+            $report->addError($data['modelnumber'], $db->getMsgError());
+        }
+    }
+
+    /**
+     * Désactive les lignes historiques (couleur vide) qu'aucune couleur n'a reprises,
+     * pour les modèles désormais découpés par couleur : sans ça, elles resteraient
+     * actives à côté des lignes par couleur, en doublon dans le sélecteur.
+     * On désactive sans supprimer : microfiches et montabilité pointent sur id_moto.
+     *
+     * @param array<string, true> $seen clés « modelnumber|couleur » du fichier
+     */
+    private function deactivateUnclaimedLegacy(string $marque, array $seen, MotosImportReport $report): void
+    {
+        $withColor = [];
+        $blankSeen = [];
+        foreach (array_keys($seen) as $key) {
+            [$mn, $c] = explode('|', $key, 2);
+            if ($c === '') {
+                $blankSeen[$mn] = true;
+            } else {
+                $withColor[$mn] = true;
+            }
+        }
+        $models = array_keys(array_diff_key($withColor, $blankSeen));
+        if ($models === []) {
+            return;
+        }
+        $in = '"' . implode('","', array_map('pSQL', $models)) . '"';
+        $db = Db::getInstance();
+        $db->execute(
+            'UPDATE `' . _DB_PREFIX_ . 'ms_moto`
+                SET `active` = 0, `date_upd` = NOW()
+              WHERE `marque` = "' . pSQL($marque) . '" AND `couleur` = "" AND `active` = 1
+                AND `modelnumber` IN (' . $in . ')'
+        );
+        $report->legacyDeactivated = (int) $db->Affected_Rows();
+    }
+
+    /**
      * INSERT ... ON DUPLICATE KEY UPDATE sur ps_ms_moto.
      *
-     * UPDATE n'inclut pas : modelnumber (clé), id_moto, date_add, active,
+     * UPDATE n'inclut pas : modelnumber et couleur (clé), id_moto, date_add, active,
      * picture_cycle, picture_moteur.
      */
     private function upsert(array $data, MotosImportReport $report): void
@@ -309,7 +457,7 @@ class MotosImporter
         // Colonnes à mettre à jour sur conflit (toutes sauf modelnumber).
         $updates = [];
         foreach ($cols as $c) {
-            if ($c === 'modelnumber') {
+            if ($c === 'modelnumber' || $c === 'couleur') {
                 continue;
             }
             $updates[] = "`$c` = VALUES(`$c`)";
