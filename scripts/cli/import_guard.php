@@ -35,7 +35,9 @@
  *              protégée ; jamais écrite dans un fichier). Ces deux options écrivent :
  *              elles exigent donc `--apply`.
  *
- * Options : --apply  --max=N  --stall-min=N  --repair  --resume  --force
+ * Options : --apply  --max=N  --stall-min=N  --repair  --resume  --force  --quiet
+ *           (--quiet : `watch` n'écrit rien tant que tout va bien — pour que cron n'envoie
+ *           un e-mail (MAILTO) qu'en cas d'anomalie)
  *           --snapshot-file=CHEMIN (tests)  --ts=UNIX (tests : date de la photographie)
  *
  * Codes de sortie : 0 ok · 1 erreur · 2 anomalie à traiter (blocage détecté, frein déclenché).
@@ -321,14 +323,18 @@ foreach ($st['running'] as $j) {
     if ($now - $since >= $stallMin * 60) {
         $stalled[$id] = $now - $since;
     }
-    say("Job $id en cours : $progress (inchangé depuis " . round(($now - $since) / 60) . ' min)');
+    if (!$opt('quiet', false) || $now - $since >= $stallMin * 60) {
+        say("Job $id en cours : $progress (inchangé depuis " . round(($now - $since) / 60) . ' min)');
+    }
 }
 if (!is_dir($guardDir)) {
     @mkdir($guardDir, 0700, true);
 }
 @file_put_contents($stateFile, json_encode($next));
 if (!$st['running']) {
-    say('Aucun import en cours (is_run=' . $st['is_run'] . ', file="' . $st['queue'] . '").');
+    if (!$opt('quiet', false)) {
+        say('Aucun import en cours (is_run=' . $st['is_run'] . ', file="' . $st['queue'] . '").');
+    }
     exit(0);
 }
 if (!$stalled) {
