@@ -182,20 +182,19 @@ class Megaservice_mountability extends Module
     /**
      * Racines dont le sous-arbre est filtrable par montabilité.
      *
-     *   41  Accessoires Powerparts (ancienne branche, en cours de retrait)
      *   560 Kits pièces de rechange d'origine — les kits ne figurent sur aucune
      *       vue éclatée, la compatibilité moto est leur seul filtre d'accès.
      *       Remplace l'ancien placeholder vide 488 (désactivé).
      *   533 Accessoires moto (= PowerParts refondu, branche import COMPLET) :
-     *       reprend la compatibilité moto que portait 41, désormais la vraie
-     *       branche accessoires.
+     *       reprend la compatibilité moto que portait l'ancienne 41 (supprimée le
+     *       30/11/2026), désormais la vraie branche accessoires.
      *
      * À tenir synchronisé avec `$MOTO_CONTEXT_ROOT_IDS` de l'override
      * CategoryController, qui pilote le bandeau et le fil d'Ariane : une racine
      * déclarée ici mais pas là-bas filtrerait les produits sans que le client
      * voie sur quelle moto — et l'inverse afficherait un bandeau mensonger.
      */
-    const MOUNTABILITY_ROOT_CATEGORIES = [41, 533, 560];
+    const MOUNTABILITY_ROOT_CATEGORIES = [533, 560];
 
     /**
      * ps_facetedsearch tire ce hook en fin de construction de sa requête
