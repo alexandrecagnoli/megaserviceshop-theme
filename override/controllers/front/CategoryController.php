@@ -43,8 +43,8 @@ class CategoryController extends CategoryControllerCore
      * plein-largeur (cf. $FULL_WIDTH_ROOT_IDS), mais ses FAMILLES restent en layout
      * 'default' (3 colonnes + sidebar) : le carousel et le plein-largeur sont deux
      * réglages distincts, c'est pourquoi les deux listes sont découplées.
-     * NB : l'ancienne branche « Accessoires powerparts » (41) est en cours de retrait ;
-     * le carousel a été déplacé de 41 vers 533, la vraie branche PowerParts.
+     * NB : l'ancienne branche « Accessoires powerparts » (41) a été supprimée le
+     * 30/11/2026 ; le carousel a été déplacé de 41 vers 533, la vraie branche PowerParts.
      */
     private static $SUBCAT_NAV_ROOT_IDS = [14, 15, 533];
 
@@ -55,12 +55,11 @@ class CategoryController extends CategoryControllerCore
      * module megaservice_mountability — pas ici.
      */
     private static $MOTO_CONTEXT_ROOT_IDS = [
-        41,  // Accessoires Powerparts (ancienne branche, en cours de retrait)
         560, // Kits pièces de rechange d'origine — les kits ne figurent sur aucune
              // vue éclatée, la compatibilité moto est leur seul filtre d'accès.
              // Remplace l'ancien placeholder vide 488 (désactivé).
         533, // Accessoires moto (PowerParts refondu) : reprend la compatibilité
-             // moto de 41. À tenir synchro avec MOUNTABILITY_ROOT_CATEGORIES du
+             // moto de l'ex-41 (supprimée). À tenir synchro avec MOUNTABILITY_ROOT_CATEGORIES du
              // module megaservice_mountability (qui exécute le filtrage réel).
     ];
 
@@ -79,7 +78,7 @@ class CategoryController extends CategoryControllerCore
      * Volontairement plus large que $MOTO_CONTEXT_ROOT_IDS : le sélecteur est
      * une invitation, le bandeau de contexte une conséquence du filtre actif.
      */
-    private static $MOTO_FINDER_ROOT_IDS = [12, 41];
+    private static $MOTO_FINDER_ROOT_IDS = [12];
 
     /**
      * Racines où le grand sélecteur cède la place à un bandeau discret quand
@@ -89,7 +88,6 @@ class CategoryController extends CategoryControllerCore
      * sélecteur ; sur PowerParts et les Kits, il masquait la liste qu'on vient
      * précisément chercher.
      *
-     *   41  Accessoires Powerparts (ancienne branche, en cours de retrait)
      *   533 Accessoires moto (PowerParts refondu) : même bandeau discret, la
      *       liste reste visible dessous. Pas besoin de 533 dans $MOTO_FINDER_ROOT_IDS :
      *       le prompt prime déjà sur le grand sélecteur (cf. showMotoFinder).
@@ -97,7 +95,7 @@ class CategoryController extends CategoryControllerCore
      *       dans $MOTO_FINDER_ROOT_IDS — le prompt prime et remplace le grand
      *       sélecteur, comme sur PowerParts.
      */
-    private static $MOTO_PROMPT_ROOT_IDS = [41, 533, 560];
+    private static $MOTO_PROMPT_ROOT_IDS = [533, 560];
 
     /**
      * Catégories dont la page devient un hub d'orientation au lieu d'une liste.
@@ -952,7 +950,7 @@ class CategoryController extends CategoryControllerCore
 
         // On ne masque le sélecteur QUE là où le bandeau de contexte le remplace
         // réellement, c'est-à-dire dans les branches où le filtre moto s'applique
-        // aux produits (41, 488).
+        // aux produits (533, 560).
         //
         // Ailleurs — pièces détachées (12, 39, 40) — aucun filtrage n'a lieu : la
         // compatibilité y passe par les microfiches, pas par la montabilité. Le
