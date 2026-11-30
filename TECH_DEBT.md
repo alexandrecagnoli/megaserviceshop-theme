@@ -808,6 +808,26 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 - `update_categories = more_categories` avec `Category = [12, 41, 14, 15, 372]` : chaque produit repéré par sa référence **recevrait ces catégories en plus**, y compris l'ancienne racine PowerParts 41 — alors que l'arbre a été reconstruit sous 533 (cf. scripts `rebuild_accessoires_tree`, `reassign_accessoires_products`).
 - Met à jour le prix d'achat fournisseur (`supplier_price_te`), `available_for_order` et la date de disponibilité ; `new_items = Ignore`.
 - `product_start = 57500` / `product_end = 69537` : reste d'un import interrompu, à remettre à zéro.
-- Le nom du profil dit « HQV », le fichier est KTM.
+- ~~Le nom du profil dit « HQV », le fichier est KTM.~~ **Corrigé le 30/11** : 0140 = Husqvarna, 0150 = KTM, 1100 = GasGas — les noms de profils 11 / 14 / 15 sont corrects. La liste de catégories ne contient plus la 41 (supprimée le 30/11) et `product_start` / `product_end` sont ignorés avec `import_items = All`.
 
 **Statut** : 🟠 .htaccess corrigé ; import automatique NON activé tant que le profil n'est pas revu.
+
+---
+
+## 🟠 ba_importer — écrase `active` et `visibility` des champs non mappés, et se fige sur une ligne mal formée (garde externe `import_guard.php`)
+
+**Fichiers** : `scripts/cli/import_guard.php` (non déployé par la CI : à envoyer sur le serveur) · `var/import_guard/` (photographie, état du watch ; serveur uniquement).
+
+**Constat (30/11/2026, test des 3 jobs 11 / 14 / 15 sur la préprod)** :
+- `ba_importer` v1.1.33 écrit `active = 1` (autoimport.php ~l.1387, 1596) et `visibility = 'both'` (~l.866, 1416, 1605) sur tout produit mis à jour, même si ces champs ne sont pas mappés. Mesuré : 7 produits inactifs réactivés, 494 archives (486 dans le module de remplacement, catégorie 533) repassées de « search » à « partout ».
+- Une ligne mal formée du fichier constructeur (HQV, ligne 57 800, nom contenant `\";EUR"`, colonnes décalées) fige l'import : `is_run` reste à 1, la reprise rejoue le même lot, aucune ligne d'erreur dans les journaux du module. La reprise automatique du module est inopérante ici (`update_at` vide).
+- Les journaux du module grossissent d'environ un million de lignes par nuit pour les 3 jobs : prévoir une purge.
+
+**Choix** : ne pas patcher le module (peur des mises à jour). Le script agit autour : `snapshot` (avant les jobs), `restore` (annule uniquement `active` 0→1 et visibilité → « both », pour les produits modifiés depuis la photographie ; simulation par défaut, frein `--max`), `watch` (détecte un job figé ; `--repair --resume` retire les lignes mal formées et relance). Messages envoyés au développeur le 30/11 (FTPS, blocage silencieux, champs non mappés).
+
+**Vérifié** : simulation et écriture sur un produit (remis à l'identique), frein, péremption de la photographie. **Non vérifié** : détection d'un blocage réel (`watch`, `--repair`, `--resume`), planification cron (non installée).
+
+**Dette** : une modification manuelle posant exactement la valeur par défaut entre la photographie et la restauration est annulée ; un produit passé en statut 70 pendant la nuit n'est pas basculé en « recherche seule » ; à retirer si le développeur corrige le module.
+
+**Statut** : 🟠 script prêt et testé en simulation ; cron horaire d'import toujours désactivé.
+
