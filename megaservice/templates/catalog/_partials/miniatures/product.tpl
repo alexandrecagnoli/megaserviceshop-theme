@@ -90,23 +90,20 @@
       {elseif $msAvailability == 'last_remaining_items'}
         {l s='Derniers articles en stock' d='Shop.Theme.Catalog'}
       {elseif $msAvailability == 'backorder'}
-        {if $product.available_date && $product.available_date != '0000-00-00'}
+        {* Une date passée (ex. 15/10/1990 venue de l'import) n'annonce rien : traitée comme absente. *}
+        {if $msDateFuture}
           {* Date future = bouton bloque (SPEC_disponibilite_stock.md §13, demande
              client du 04/09). Annoncer « Dispo. le » a cote d'un bouton mort laissait
              le refus inexplique — signale au COPROJ du 17/09. On nomme desormais la
              condition d'achat au lieu de promettre une disponibilite. La REGLE est
              inchangee : seul le libelle bouge. *}
-          {if $msDateFuture}
-            {l s='Commandable à partir du' d='Shop.Theme.Catalog'} {$product.available_date|date_format:"%d/%m/%Y"}
-          {else}
-            {l s='Dispo. le' d='Shop.Theme.Catalog'} {$product.available_date|date_format:"%d/%m/%Y"}
-          {/if}
+          {l s='Commandable à partir du' d='Shop.Theme.Catalog'} {$product.available_date|date_format:"%d/%m/%Y"}
         {else}
           {l s='En stock constructeur' d='Shop.Theme.Catalog'}
         {/if}
       {else}
         {l s='Épuisé' d='Shop.Theme.Catalog'}
-        {if $product.available_date && $product.available_date != '0000-00-00'}
+        {if $msDateFuture}
           — {l s='réassort prévu le' d='Shop.Theme.Catalog'} {$product.available_date|date_format:"%d/%m/%Y"}
         {/if}
       {/if}

@@ -36,7 +36,8 @@
   {/block}
 
   {block name='product_availability_date'}
-    {if $product.availability_date}
+    {* Seulement une date à venir : une date passée (ex. 15/10/1990 venue de l'import) n'informe de rien. *}
+    {if $product.availability_date && $product.available_date > ($smarty.now|date_format:"%Y-%m-%d")}
       <div class="product-availability-date">
         <label>{l s='Availability date:' d='Shop.Theme.Catalog'} </label>
         <span>{$product.availability_date}</span>
