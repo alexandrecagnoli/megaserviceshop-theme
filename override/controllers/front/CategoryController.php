@@ -286,14 +286,20 @@ class CategoryController extends CategoryControllerCore
             $currentNright
         );
 
-        return array_map(function (array $category) use ($currentNleft, $currentNright) {
+        // Moto filtrée : les liens gardent ?moto= (l'URL est la source de vérité du filtre),
+        // sinon un clic sur une famille ramenait au catalogue complet.
+        $idMoto = $this->motoLinkId();
+
+        return array_map(function (array $category) use ($currentNleft, $currentNright, $idMoto) {
             $object = new Category((int) $category['id_category'], (int) $this->context->language->id);
 
             $category['image'] = $this->getImage($object, $object->id_image);
-            $category['url']   = $this->context->link->getCategoryLink(
-                $category['id_category'],
-                $category['link_rewrite']
-            );
+            $category['url']   = $idMoto
+                ? MsMountability::motoFilteredCategoryUrl((int) $category['id_category'], $idMoto)
+                : $this->context->link->getCategoryLink(
+                    $category['id_category'],
+                    $category['link_rewrite']
+                );
             // Page courante = ce niveau 3 lui-même, ou une de ses feuilles de
             // niveau 4 (imbriquée dans son intervalle nleft/nright).
             $category['active'] = ($currentNleft >= $object->nleft && $currentNright <= $object->nright);
@@ -706,8 +712,45 @@ class CategoryController extends CategoryControllerCore
             return [];
         }
 
+        // Moto filtrée : compteurs limités aux produits compatibles (les types sans
+        // aucun produit compatible disparaissent) et liens qui gardent ?moto=.
+        $idMoto = $this->motoLinkId();
+        if ($idMoto && !$this->motoHasNoMountabilityData()) {
+            $compatible = $this->compatibleProductIds();
+            $pairs = Db::getInstance()->executeS(
+                'SELECT DISTINCT fvl.value, fp.id_product
+                   FROM ' . _DB_PREFIX_ . 'feature_product fp
+                   JOIN ' . _DB_PREFIX_ . 'feature_value_lang fvl
+                     ON fvl.id_feature_value = fp.id_feature_value AND fvl.id_lang = ' . $idLang . '
+                   JOIN ' . _DB_PREFIX_ . 'category_product cp
+                     ON cp.id_product = fp.id_product AND cp.id_category = ' . self::POWERPARTS_ROOT_ID . '
+                   JOIN ' . _DB_PREFIX_ . 'product_shop ps
+                     ON ps.id_product = fp.id_product AND ps.id_shop = ' . $idShop . '
+                    AND ps.active = 1 AND ps.visibility IN ("both", "catalog")
+                  WHERE fp.id_feature = ' . self::TYPE_PIECE_FEATURE_ID
+            ) ?: [];
+            $counts = [];
+            foreach ($pairs as $pair) {
+                if (isset($compatible[(int) $pair['id_product']])) {
+                    $counts[$pair['value']] = ($counts[$pair['value']] ?? 0) + 1;
+                }
+            }
+            $rows = [];
+            foreach ($counts as $value => $nb) {
+                $rows[] = ['value' => $value, 'nb' => $nb];
+            }
+            usort($rows, function ($a, $b) {
+                return strcoll((string) $a['value'], (string) $b['value']);
+            });
+            if (empty($rows)) {
+                return [];
+            }
+        }
+
         $serializer = new $serializerClass();
-        $base = $this->context->link->getCategoryLink((int) $this->category->id);
+        $base = $idMoto
+            ? MsMountability::motoFilteredCategoryUrl((int) $this->category->id, $idMoto)
+            : $this->context->link->getCategoryLink((int) $this->category->id);
         $glue = (strpos($base, '?') === false) ? '?' : '&';
 
         $out = [];
@@ -776,6 +819,19 @@ class CategoryController extends CategoryControllerCore
     }
 
     /** id_moto du filtre actif (URL prioritaire → cookie secours), 0 si absent. */
+    /**
+     * Moto à reporter dans les liens internes (?moto=), 0 sinon : seulement dans les
+     * branches où la montabilité filtre les produits (533, 560).
+     */
+    private function motoLinkId()
+    {
+        if (!class_exists('MsMountability') || !$this->isInMotoContextSubtree()) {
+            return 0;
+        }
+
+        return (int) $this->getMotoFilterId();
+    }
+
     private function getMotoFilterId()
     {
         if ($this->motoFilterId === null) {
