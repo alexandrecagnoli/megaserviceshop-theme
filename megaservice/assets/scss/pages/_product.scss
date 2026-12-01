@@ -1000,6 +1000,56 @@
   }
 }
 
+// ── Onglet « Documents joints » (notices de montage) ─────────────────────────
+.ms-product__attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 800px;
+}
+
+.ms-product__attachment {
+  padding: 16px 0;
+  border-bottom: 1px solid $color-gray-20;
+
+  &:first-child { padding-top: 0; }
+  &:last-child { border-bottom: none; padding-bottom: 0; }
+}
+
+.ms-product__attachment-link {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: $color-black;
+  text-decoration: none;
+
+  &:hover .ms-product__attachment-name {
+    color: $color-ktm;
+    text-decoration: underline;
+  }
+}
+
+.ms-product__attachment-name {
+  font-family: $font-main;
+  font-weight: 700;
+  font-size: $font-size-base;
+  transition: color 0.2s;
+}
+
+.ms-product__attachment-meta {
+  font-family: $font-main;
+  font-size: 13px;
+  color: $color-gray-60;
+}
+
+.ms-product__attachment-desc {
+  margin: 6px 0 0;
+  font-family: $font-main;
+  font-size: 14px;
+  color: $color-gray-60;
+}
+
 // Onglet « Fiche technique » sans caractéristique (REC-24)
 .ms-product__no-features {
   margin: 0;
