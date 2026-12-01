@@ -280,6 +280,12 @@ class CategoryController extends CategoryControllerCore
         $currentNleft  = $this->category->nleft;
         $currentNright = $this->category->nright;
 
+        $subcategories = $this->withoutEmptySubcategories(
+            $root->getSubCategories($this->context->language->id),
+            $currentNleft,
+            $currentNright
+        );
+
         return array_map(function (array $category) use ($currentNleft, $currentNright) {
             $object = new Category((int) $category['id_category'], (int) $this->context->language->id);
 
@@ -293,7 +299,64 @@ class CategoryController extends CategoryControllerCore
             $category['active'] = ($currentNleft >= $object->nleft && $currentNright <= $object->nright);
 
             return $category;
-        }, $root->getSubCategories($this->context->language->id));
+        }, $subcategories);
+    }
+
+    /**
+     * Retire de la ligne d'icônes les sous-catégories vides.
+     *
+     * Vide = aucun produit actif et visible dans tout son sous-arbre ; avec une
+     * moto filtrée dans une branche à montabilité (533, 560), aucun produit
+     * compatible avec cette moto (ex. « Suspensions WP », absente des fichiers de
+     * montabilité, s'ouvrait sur une liste vide).
+     *
+     * Garde-fous : la catégorie qui contient la page courante reste toujours
+     * affichée, et une moto sans aucune donnée de montabilité ne filtre rien de
+     * plus (la page affiche déjà son message dédié, cf. motoHasNoMountabilityData).
+     *
+     * @param array<int, array<string, mixed>> $subcategories
+     * @return array<int, array<string, mixed>>
+     */
+    private function withoutEmptySubcategories(array $subcategories, $currentNleft, $currentNright)
+    {
+        if (!$subcategories) {
+            return $subcategories;
+        }
+
+        $ids  = array_map('intval', array_column($subcategories, 'id_category'));
+        $rows = Db::getInstance()->executeS(
+            'SELECT DISTINCT sub.`id_category` AS id_sub, cp.`id_product`
+               FROM `' . _DB_PREFIX_ . 'category` sub
+               JOIN `' . _DB_PREFIX_ . 'category` c
+                 ON c.`nleft` >= sub.`nleft` AND c.`nright` <= sub.`nright`
+               JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = c.`id_category`
+               JOIN `' . _DB_PREFIX_ . 'product_shop` ps
+                 ON ps.`id_product` = cp.`id_product` AND ps.`id_shop` = ' . (int) $this->context->shop->id . '
+                AND ps.`active` = 1 AND ps.`visibility` IN (\'both\', \'catalog\')
+              WHERE sub.`id_category` IN (' . implode(',', $ids) . ')'
+        ) ?: [];
+
+        // Filtre moto : seulement là où la montabilité filtre réellement les produits.
+        $compatible = null;
+        if ($this->getMotoFilterId() && $this->isInMotoContextSubtree() && !$this->motoHasNoMountabilityData()) {
+            $compatible = $this->compatibleProductIds();
+        }
+
+        $nonEmpty = [];
+        foreach ($rows as $row) {
+            if ($compatible === null || isset($compatible[(int) $row['id_product']])) {
+                $nonEmpty[(int) $row['id_sub']] = true;
+            }
+        }
+
+        return array_values(array_filter($subcategories, function (array $category) use ($nonEmpty, $currentNleft, $currentNright) {
+            if (isset($nonEmpty[(int) $category['id_category']])) {
+                return true;
+            }
+            $object = new Category((int) $category['id_category']);
+
+            return $currentNleft >= $object->nleft && $currentNright <= $object->nright;
+        }));
     }
 
     /**
