@@ -503,10 +503,12 @@ class Megaservice_microfiches extends Module
         }
 
         $destPath = $importsDir . '/' . $marque . '_MOTORCYCLES.csv';
-        if (!move_uploaded_file((string) $upload['tmp_name'], $destPath)) {
+        $writeError = self::placeFile($destPath, (string) $upload['tmp_name'], null);
+        if ($writeError !== null) {
             return $this->renderAlert('danger', sprintf(
-                'Impossible de déplacer le fichier uploadé vers %s — vérifier les droits.',
-                htmlspecialchars($destPath)
+                'Impossible d’enregistrer le fichier vers %s : %s',
+                htmlspecialchars($destPath),
+                htmlspecialchars($writeError)
             ));
         }
 
@@ -808,8 +810,9 @@ class Megaservice_microfiches extends Module
             }
 
             $destPath = $importsDir . '/' . $serial . '.csv';
-            if (!move_uploaded_file((string) ($file['tmp_name'] ?? ''), $destPath)) {
-                $perFileReport[] = ['file' => $name, 'ok' => false, 'msg' => 'Échec du déplacement vers ' . htmlspecialchars($destPath)];
+            $writeError = self::placeFile($destPath, (string) ($file['tmp_name'] ?? ''), null);
+            if ($writeError !== null) {
+                $perFileReport[] = ['file' => $name, 'ok' => false, 'msg' => 'Échec de l’enregistrement vers ' . htmlspecialchars($destPath) . ' : ' . htmlspecialchars($writeError)];
                 continue;
             }
 
@@ -826,6 +829,43 @@ class Megaservice_microfiches extends Module
             $out .= $this->runMicrofichesImports($csvsToImport);
         }
         return $out;
+    }
+
+    /**
+     * Place un fichier (upload ou contenu en mémoire) à $destPath en remplaçant
+     * l'éventuel fichier existant.
+     *
+     * On écrit d'abord dans un fichier temporaire du même dossier, puis on le
+     * renomme sur la destination : un rename() remplace le fichier existant même
+     * s'il appartient à un autre utilisateur (ex. root après un import en CLI),
+     * là où une écriture directe échoue en « permission denied ».
+     *
+     * @return string|null null si OK, sinon la cause de l'échec
+     */
+    private static function placeFile(string $destPath, ?string $uploadTmp, ?string $content): ?string
+    {
+        $dir = dirname($destPath);
+        if (!is_dir($dir) || !is_writable($dir)) {
+            return 'dossier ' . $dir . ' absent ou non accessible en écriture';
+        }
+
+        $tmp = $dir . '/.' . basename($destPath) . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $ok  = $uploadTmp !== null
+            ? @move_uploaded_file($uploadTmp, $tmp)
+            : @file_put_contents($tmp, (string) $content) !== false;
+        if (!$ok) {
+            $last = error_get_last();
+            @unlink($tmp);
+            return 'écriture du fichier temporaire impossible' . ($last ? ' (' . $last['message'] . ')' : '');
+        }
+
+        @chmod($tmp, 0644);
+        if (!@rename($tmp, $destPath)) {
+            $last = error_get_last();
+            @unlink($tmp);
+            return 'remplacement du fichier existant impossible' . ($last ? ' (' . $last['message'] . ')' : '');
+        }
+        return null;
     }
 
     /**
@@ -965,8 +1005,9 @@ class Megaservice_microfiches extends Module
 
             $destPath = $importsDir . '/' . $serial . '.csv';
             $content  = $zip->getFromIndex($i);
-            if ($content === false || file_put_contents($destPath, $content) === false) {
-                $perFileReport[] = ['file' => $entryName, 'ok' => false, 'msg' => 'Échec extraction.'];
+            $writeError = $content === false ? 'lecture impossible dans le ZIP' : self::placeFile($destPath, null, $content);
+            if ($writeError !== null) {
+                $perFileReport[] = ['file' => $entryName, 'ok' => false, 'msg' => 'Échec extraction : ' . htmlspecialchars($writeError)];
                 continue;
             }
 
