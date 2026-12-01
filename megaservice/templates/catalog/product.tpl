@@ -238,6 +238,11 @@
           <button class="ms-product__tab-btn js-product-tab-btn is-active" data-tab="description">{l s='Description' d='Shop.Theme.Catalog'}</button>
         {/if}
         <button class="ms-product__tab-btn js-product-tab-btn{if !$product.description} is-active{/if}" data-tab="features">{l s='Fiche technique' d='Shop.Theme.Catalog'}</button>
+        {* Documents joints : notices de montage importées via ba_importer (pièces jointes PrestaShop).
+           L'onglet n'existe que si le produit a au moins un document. *}
+        {if !empty($product.attachments)}
+          <button class="ms-product__tab-btn js-product-tab-btn" data-tab="attachments">{l s='Documents joints' d='Shop.Theme.Catalog'}</button>
+        {/if}
         {foreach from=$product.extra_tabs item=extra_tab}
           <button class="ms-product__tab-btn js-product-tab-btn" data-tab="{$extra_tab.id_tab|escape:'htmlall'}">{$extra_tab.title}</button>
         {/foreach}
@@ -277,6 +282,24 @@
             <p class="ms-product__no-features">{l s='Aucune caractéristique technique renseignée pour ce produit.' d='Shop.Theme.Catalog'}</p>
           {/if}
         </div>
+
+        {if !empty($product.attachments)}
+          <div class="ms-product__tab-panel js-product-tab-panel" data-panel="attachments">
+            <ul class="ms-product__attachments">
+              {foreach from=$product.attachments item=attachment}
+                <li class="ms-product__attachment">
+                  <a class="ms-product__attachment-link" href="{url entity='attachment' params=['id_attachment' => $attachment.id_attachment]}" target="_blank" rel="noopener">
+                    <span class="ms-product__attachment-name">{$attachment.name|escape:'htmlall':'UTF-8'}</span>
+                    <span class="ms-product__attachment-meta">PDF{if $attachment.file_size_formatted} · {$attachment.file_size_formatted|escape:'htmlall':'UTF-8'}{/if}</span>
+                  </a>
+                  {if $attachment.description}
+                    <p class="ms-product__attachment-desc">{$attachment.description|escape:'htmlall':'UTF-8'}</p>
+                  {/if}
+                </li>
+              {/foreach}
+            </ul>
+          </div>
+        {/if}
 
         {foreach from=$product.extra_tabs item=extra_tab}
           <div class="ms-product__tab-panel js-product-tab-panel" data-panel="{$extra_tab.id_tab|escape:'htmlall'}">
