@@ -34,6 +34,9 @@ ShopG8 (Orisha) doit lire et écrire dans la base de la préprod depuis l'extér
    - Liste de départ proposée par nous : **G8 n'a pas fourni la sienne**. Une table manquante se règle par un `GRANT` supplémentaire.
 6. **htpasswd** : `Require ip 176.139.45.206` et `Require ip 52.208.172.4` ajoutés dans le `RequireAny` du `.htaccess` du site (fichier **non versionné**, sur le serveur ; sauvegarde `.htaccess.bak_20261203-152244`).
 
+7. **Comptes `wp_*` ramenés en local** (03/12, après contrôle) : les 15 comptes `wp_*` étaient en `Host = '%'` ; ils sont passés en `@'localhost'` (`RENAME USER`). Contrôle préalable : `skip_name_resolve = OFF` (donc `127.0.0.1` est reconnu comme `localhost`), les 12 `wp-config.php` trouvés utilisent `localhost:3306`, et jusqu'au 03/12 15h21 MariaDB n'écoutait qu'en local (aucune connexion externe n'a pu exister). Aucun « access denied » constaté juste après. Fichiers en root : `/root/wp_vers_localhost.sql` (appliqué) et `/root/wp_retour_arriere.sql` (retour : `mysql < /root/wp_retour_arriere.sql`). `emotionbleue.com` ne se résout pas en DNS : pas testable.
+8. **`everyparts_db@'%'`** : plus utilisé (confirmé par Alex le 03/12) et sans base associée sur le serveur ; suppression demandée, droits sauvegardés dans `/root/everyparts_db_grants_avant.txt` (à confirmer fait).
+
 Vérifié : `ss` (écoute `0.0.0.0:3306`), `nft` (règles ci-dessus), `SHOW GRANTS` (24 droits par table), site préprod HTTP 200 depuis le serveur, HTTP 401 depuis une IP non autorisée. **Non testé** : connexion depuis les IP de G8 (test externe à faire avec G8 une fois le pare-feu IONOS ouvert) ; il n'existe pas de test local, le compte n'étant valable que pour les 2 IP.
 
 ## 4. Informations pour G8 (hors mot de passe)
@@ -64,7 +67,8 @@ rm -rf /etc/mysql/ssl            # facultatif, après retour de l'écoute locale
 
 - Ouverture du pare-feu **IONOS** (3306 limité aux 2 IP) et test externe : côté client (Alex).
 - Pas de jail fail2ban MariaDB : les mots de passe devinés sur 3306 ne sont pas bannis. Risque faible (2 IP seulement), à revoir si une IP est ajoutée.
-- Les 15 comptes `wp_*` et `everyparts_db` sont en `Host = '%'` : inoffensifs tant que le pare-feu limite le 3306, mais à ramener à `localhost` si leurs applis sont locales (non vérifié, hors périmètre).
+- ~~Comptes `wp_*` et `everyparts_db` en `Host = '%'`~~ : traité le 03/12 (voir §3 points 7 et 8).
+- **Certificat sans SAN** : régénération avec `-addext "subjectAltName=IP:93.90.201.182"` proposée avant l'envoi à G8 ; **à confirmer faite** (sauvegardes `server-cert.pem.bak_<date>` et `server-key.pem.bak_<date>` dans `/etc/mysql/ssl/`, la clé sauvegardée est à détruire avec `shred -u` une fois validé).
 - Le certificat expire le **02/12/2029** : à régénérer (même commande) et à renvoyer à G8.
 - Compte employé back-office « G8 » (profil lecture seule) : **proposé, non créé**.
 - Toute IP ajoutée plus tard doit l'être aux trois endroits : règle Plesk, `CREATE USER … @'<ip>'`, `.htaccess`.
