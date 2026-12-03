@@ -24,7 +24,7 @@ ShopG8 (Orisha) doit lire et écrire dans la base de la préprod depuis l'extér
 
 1. **Sauvegardes** (dans `/root`) : `mysql_avant_g8_20261203-151004.sql.gz` (toutes les bases), `iptables_avant_g8_20261203-151004.rules`, `50-server.cnf.bak_20261203-151004`.
 2. **Pare-feu Plesk** : règle « MySQL server » passée en « Allow from selected sources, deny from others » avec les 2 IP. Vérifié : `ip saddr … tcp dport 3306 accept` ×2, puis `tcp dport 3306 drop`.
-3. **TLS** : certificat auto-signé RSA 4096, `/etc/mysql/ssl/server-cert.pem` + `server-key.pem` (propriétaire `mysql`, clé en 600), CN = `93.90.201.182`, **sans SAN**, expire le **02/12/2029**. Ajouté dans `[mysqld]` de `50-server.cnf` (`ssl-ca`, `ssl-cert`, `ssl-key`). `have_ssl = YES`.
+3. **TLS** : certificat auto-signé RSA 4096, `/etc/mysql/ssl/server-cert.pem` + `server-key.pem` (propriétaire `mysql`, clé en 600), CN = `93.90.201.182`, expire le **02/12/2029**. **Régénéré le 03/12 vers 15h45 avec SAN `IP:93.90.201.182`** (le premier certificat n'en avait pas) ; empreinte SHA-256 `85:7C:39:06:…:2B:6A:43`, identique à celle servie par MariaDB (vérifié). Anciennes versions : `server-cert.pem.bak_<date>` et `server-key.pem.bak_<date>` dans `/etc/mysql/ssl/` (la clé sauvegardée est à détruire : `shred -u /etc/mysql/ssl/server-key.pem.bak_*`). Ajouté dans `[mysqld]` de `50-server.cnf` (`ssl-ca`, `ssl-cert`, `ssl-key`). `have_ssl = YES`.
 4. **Écoute** : `bind-address = 0.0.0.0` dans `50-server.cnf` **et** dans `/etc/mysql/my.cnf` (ligne 32, lue après et qui écrasait la première ; sauvegarde `my.cnf.bak_<date>`). Deux redémarrages de MariaDB (coupure de 5 à 15 s chacun).
 5. **Comptes** : `g8_sync@176.139.45.206` et `g8_sync@52.208.172.4`, `REQUIRE SSL`, `MAX_USER_CONNECTIONS 10`, aucun droit global. Droits **par table** sur `mss_ps8` :
    - SELECT, INSERT, UPDATE, DELETE : `ps_product`, `ps_product_shop`, `ps_product_lang`, `ps_stock_available`, `ps_specific_price`, `ps_category_product`, `ps_product_attribute`, `ps_product_attribute_shop`.
@@ -41,7 +41,7 @@ Vérifié : `ss` (écoute `0.0.0.0:3306`), `nft` (règles ci-dessus), `SHOW GRAN
 
 ## 4. Informations pour G8 (hors mot de passe)
 
-Hôte `93.90.201.182` · port `3306` · base `mss_ps8` · préfixe `ps_` · compte `g8_sync` · TLS obligatoire (fournir `server-cert.pem`, jamais la clé). Le certificat n'a pas de SAN : si l'outil de G8 vérifie le nom d'hôte, il doit faire confiance au certificat ou ne vérifier que l'autorité.
+Hôte `93.90.201.182` · port `3306` · base `mss_ps8` · préfixe `ps_` · compte `g8_sync` · TLS obligatoire (fournir `server-cert.pem`, jamais la clé). Le certificat porte le SAN `IP:93.90.201.182` : une vérification du nom d'hôte par l'IP passe, à condition que G8 fasse confiance à ce certificat (auto-signé, donc à lui fournir : `server-cert.pem`, partie publique).
 
 ## 5. Retour arrière (en root, dans cet ordre)
 
@@ -68,7 +68,7 @@ rm -rf /etc/mysql/ssl            # facultatif, après retour de l'écoute locale
 - Ouverture du pare-feu **IONOS** (3306 limité aux 2 IP) et test externe : côté client (Alex).
 - Pas de jail fail2ban MariaDB : les mots de passe devinés sur 3306 ne sont pas bannis. Risque faible (2 IP seulement), à revoir si une IP est ajoutée.
 - ~~Comptes `wp_*` et `everyparts_db` en `Host = '%'`~~ : traité le 03/12 (voir §3 points 7 et 8).
-- **Certificat sans SAN** : régénération avec `-addext "subjectAltName=IP:93.90.201.182"` proposée avant l'envoi à G8 ; **à confirmer faite** (sauvegardes `server-cert.pem.bak_<date>` et `server-key.pem.bak_<date>` dans `/etc/mysql/ssl/`, la clé sauvegardée est à détruire avec `shred -u` une fois validé).
+- ~~Certificat sans SAN~~ : corrigé le 03/12 (voir §3 point 3). Reste à détruire la clé sauvegardée `server-key.pem.bak_*`.
 - Le certificat expire le **02/12/2029** : à régénérer (même commande) et à renvoyer à G8.
 - Compte employé back-office « G8 » (profil lecture seule) : **proposé, non créé**.
 - Toute IP ajoutée plus tard doit l'être aux trois endroits : règle Plesk, `CREATE USER … @'<ip>'`, `.htaccess`.
