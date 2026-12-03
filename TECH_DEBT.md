@@ -842,6 +842,6 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 
 **Pièges** : `/etc/mysql/my.cnf` écrase `50-server.cnf` (le `bind-address` doit être changé aux deux endroits) ; les règles du pare-feu se modifient dans Plesk, pas avec ufw/iptables (réécrits) ; l'instance est partagée (15 bases `wp_*`, `psa`) — un redémarrage coupe tout (5 à 15 s) ; le `.htaccess` du site n'est pas versionné.
 
-**Dette** : ~~15 comptes `wp_*` + `everyparts_db` en `Host = '%'`~~ (ramenés en `localhost` le 03/12, `everyparts_db` à supprimer, voir la fiche) ; certificat sans SAN (régénération proposée, à confirmer) ; aucune jail fail2ban MariaDB ; certificat à renouveler avant 12/2029 ; compte back-office « G8 » proposé, non créé ; test externe avec G8 non fait ; liste de tables de G8 jamais reçue.
+**Dette** : ~~15 comptes `wp_*` + `everyparts_db` en `Host = '%'`~~ (ramenés en `localhost` le 03/12, `everyparts_db` supprimé, il avait tous les droits sur `mss_ps8`) ; certificat sans SAN (régénération proposée, à confirmer) ; aucune jail fail2ban MariaDB ; certificat à renouveler avant 12/2029 ; compte back-office « G8 » proposé, non créé ; test externe avec G8 non fait ; liste de tables de G8 jamais reçue.
 
 **Statut** : 🟠 en place, non testé depuis l'extérieur.
