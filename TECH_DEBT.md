@@ -831,3 +831,17 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 
 **Statut** : 🟠 script prêt et testé en simulation ; cron horaire d'import toujours désactivé.
 
+
+---
+
+## 🟠 Accès MySQL distant pour ShopG8 (G8) — MariaDB exposé sur 3306 pour 2 IP, modifications serveur hors dépôt
+
+**Détail complet, procédure et retour arrière** : `docs/INFRA_acces_g8_2026-12-03.md`.
+
+**Constat (03/12/2026)** : pour permettre à ShopG8 de lire/écrire dans la préprod, MariaDB écoute désormais sur `0.0.0.0:3306` (avant : `127.0.0.1`) avec TLS auto-signé (expire le 02/12/2029, sans SAN). Le 3306 n'est accessible que depuis `176.139.45.206` et `52.208.172.4` (règle Plesk Firewall « MySQL server »). Compte `g8_sync` par IP, `REQUIRE SSL`, droits par table (24, liste de départ non fournie par G8). Les 2 IP passent aussi le htpasswd (`.htaccess` du site).
+
+**Pièges** : `/etc/mysql/my.cnf` écrase `50-server.cnf` (le `bind-address` doit être changé aux deux endroits) ; les règles du pare-feu se modifient dans Plesk, pas avec ufw/iptables (réécrits) ; l'instance est partagée (15 bases `wp_*`, `psa`) — un redémarrage coupe tout (5 à 15 s) ; le `.htaccess` du site n'est pas versionné.
+
+**Dette** : 15 comptes `wp_*` + `everyparts_db` en `Host = '%'` ; aucune jail fail2ban MariaDB ; certificat à renouveler avant 12/2029 ; compte back-office « G8 » proposé, non créé ; test externe avec G8 non fait ; liste de tables de G8 jamais reçue.
+
+**Statut** : 🟠 en place, non testé depuis l'extérieur.
