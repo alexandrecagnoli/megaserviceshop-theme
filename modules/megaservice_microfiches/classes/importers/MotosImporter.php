@@ -376,8 +376,23 @@ class MotosImporter
         if ($groupSerials === []) {
             return;
         }
-        $in = '"' . implode('","', array_map('pSQL', $groupSerials)) . '"';
         $db = Db::getInstance();
+
+        // La ligne par couleur existe déjà (ex. ORANGE reprise lors d'un import précédent,
+        // puis une ligne historique recréée par un import sans couleurs) : on ne renomme
+        // PAS, ce serait une violation de uk_modelnumber_couleur qui interrompt tout
+        // l'import. Le serial est ensuite rattaché à la ligne colorée (registerSerial) et
+        // la ligne historique restante est désactivée (deactivateUnclaimedLegacy).
+        $exists = (int) $db->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ms_moto`
+              WHERE `modelnumber` = "' . pSQL($data['modelnumber']) . '"
+                AND `couleur` = "' . pSQL($data['couleur']) . '"'
+        );
+        if ($exists > 0) {
+            return;
+        }
+
+        $in = '"' . implode('","', array_map('pSQL', $groupSerials)) . '"';
         $ok = $db->execute(
             'UPDATE `' . _DB_PREFIX_ . 'ms_moto`
                 SET `couleur` = "' . pSQL($data['couleur']) . '"
