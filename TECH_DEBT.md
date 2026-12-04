@@ -845,3 +845,15 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 **Dette** : ~~15 comptes `wp_*` + `everyparts_db` en `Host = '%'`~~ (ramenés en `localhost` le 03/12, `everyparts_db` supprimé, il avait tous les droits sur `mss_ps8`) ; certificat auto-signé (SAN corrigé le 03/12, à renouveler avant 12/2029 ; détruire l'ancienne clé sauvegardée) ; aucune jail fail2ban MariaDB ; certificat à renouveler avant 12/2029 ; compte back-office « G8 » proposé, non créé ; test externe avec G8 non fait ; liste de tables de G8 jamais reçue.
 
 **Statut** : 🟠 en place, non testé depuis l'extérieur.
+
+---
+
+## 🟠 Import motos du 04/12/2026 — doublons historiques KTM, extensions du CSV, classe « Autres »
+
+**Fichiers** : `modules/megaservice_microfiches/classes/importers/MotosImporter.php` (commit « ne renomme pas une ligne historique… »), CSV corrigés (copies hors dépôt, `~/Downloads/motos_mss_prepare/`), images dans `img/ms_moto/detoures/` (serveur uniquement).
+
+**Constat** : (1) 917 motos KTM existaient en double actives (une ligne par couleur + une ligne à couleur vide recréée par l'import du 28/11 sans couleurs) ; l'import plantait sur `uk_modelnumber_couleur` en voulant renommer la ligne vide. Corrigé : la reprise est sautée si la ligne colorée existe, le serial est rattaché à la ligne colorée, la ligne vide est désactivée (906 désactivées). (2) La colonne `picture` des CSV porte des extensions fausses (`,png` sur 1 630 lignes, `.pmg`, `.jpeg`, sans extension) : corrigée dans des copies avant import ; **à faire corriger à la source** sinon le prochain export recasse les photos. (3) 225 motos actives sont classées « Autres » (taxonomie qui ne reconnaît pas les anciens modèles) ; 36 Husqvarna anciens (2005–2012) désactivés car absents du nouvel export ; 98 motos réactivées.
+
+**Dette** : 164 microfiches sont restées sur des lignes historiques désactivées (4 motos) ; 5 motos actives sans image (`$M-250SXFFE2026`, `$M-450SXFFE2026`, `$M-RC390R2020`, `$M-FS4502027`, plus la mini 2008 traitée a posteriori) ; ~21 images détourées automatiquement avec défauts (6 anciennes photos non détourées, 15 avec taches blanches sous la moto) ; détourage par seuil de blanc, pas d'outil dédié.
+
+**Statut** : 🟠 en base et vérifié ; photos à compléter, source à corriger.
