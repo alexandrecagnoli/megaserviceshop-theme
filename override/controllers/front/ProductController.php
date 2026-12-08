@@ -44,6 +44,16 @@ class ProductController extends ProductControllerCore
             $this->isProductInSubtreeOf(self::$NEW_MOTO_ROOT_IDS)
         );
 
+        // Dispo par déclinaison (produit mono-groupe) pour le menu déroulant des
+        // variantes. AVANT parent::initContent() pour la même raison que ci-dessus :
+        // PrestaShop re-rend le bloc variantes en AJAX au changement d'option et le
+        // parent interrompt la requête — posée après lui, la variable manquerait au
+        // re-rendu et les suffixes de dispo disparaîtraient après une sélection.
+        $this->context->smarty->assign(
+            'ms_variant_availability',
+            $this->computeSingleGroupVariantAvailability()
+        );
+
         parent::initContent();
 
         $this->assignPowerpartsTabs();
@@ -187,6 +197,87 @@ class ProductController extends ProductControllerCore
         // sur toutes les fiches. Sans accessoires déclarés, le template masque
         // le bloc (cf. product.tpl, garde sur |count > 0).
         $this->context->smarty->assign('ms_suggested_products', []);
+    }
+
+    /**
+     * Disponibilité par déclinaison, pour l'afficher à côté de chaque choix du
+     * menu déroulant des variantes (cf. product-variants.tpl).
+     *
+     * UNIQUEMENT pour les produits à UN SEUL groupe d'attributs : là, une option
+     * du select (= une valeur d'attribut) correspond à exactement une déclinaison,
+     * donc à un stock précis. Sur un produit multi-groupes (ex. taille + couleur),
+     * une valeur seule ne désigne pas une déclinaison → on renvoie [] et le
+     * template n'affiche aucune dispo par option (le message natif, mis à jour à
+     * la sélection, reste la source).
+     *
+     * Clé = id_attribute (la valeur d'<option>). Libellé basé sur la quantité et
+     * la politique de réassort du produit. Tant que G8 n'a pas poussé le stock,
+     * quantity = 0 partout → « Sur commande » ou « Rupture » selon la politique.
+     *
+     * @return array<int, array{label:string,class:string,qty:int}>
+     */
+    private function computeSingleGroupVariantAvailability()
+    {
+        if (empty($this->product) || empty($this->product->id)) {
+            return [];
+        }
+
+        $idProduct = (int) $this->product->id;
+        $idShop    = (int) $this->context->shop->id;
+
+        $rows = Db::getInstance()->executeS(
+            'SELECT pac.id_attribute, a.id_attribute_group, pa.id_product_attribute
+             FROM `' . _DB_PREFIX_ . 'product_attribute` pa
+             JOIN `' . _DB_PREFIX_ . 'product_attribute_combination` pac
+                  ON pac.id_product_attribute = pa.id_product_attribute
+             JOIN `' . _DB_PREFIX_ . 'attribute` a ON a.id_attribute = pac.id_attribute
+             WHERE pa.id_product = ' . $idProduct
+        );
+        if (empty($rows)) {
+            return [];
+        }
+
+        // Mono-groupe uniquement.
+        $groupsSeen = [];
+        foreach ($rows as $r) {
+            $groupsSeen[(int) $r['id_attribute_group']] = true;
+        }
+        if (count($groupsSeen) !== 1) {
+            return [];
+        }
+
+        // Politique rupture : 0 = refuser la commande, 1 = l'accepter,
+        // 2 = suivre le réglage boutique (PS_ORDER_OUT_OF_STOCK).
+        $oos = (int) StockAvailable::outOfStock($idProduct, $idShop);
+        if ($oos === 2) {
+            $oos = (int) Configuration::get('PS_ORDER_OUT_OF_STOCK');
+        }
+        $allowOrderWhenOOS = ($oos === 1);
+
+        $map = [];
+        foreach ($rows as $r) {
+            $idAttribute = (int) $r['id_attribute'];
+            $qty = (int) StockAvailable::getQuantityAvailableByProduct(
+                $idProduct,
+                (int) $r['id_product_attribute'],
+                $idShop
+            );
+
+            if ($qty > 0) {
+                $label = 'En stock';
+                $class = 'in-stock';
+            } elseif ($allowOrderWhenOOS) {
+                $label = 'Sur commande';
+                $class = 'on-order';
+            } else {
+                $label = 'Rupture';
+                $class = 'out-of-stock';
+            }
+
+            $map[$idAttribute] = ['label' => $label, 'class' => $class, 'qty' => $qty];
+        }
+
+        return $map;
     }
 
     private function isProductInPowerpartsSubtree()
