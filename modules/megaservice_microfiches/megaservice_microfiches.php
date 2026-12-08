@@ -596,6 +596,54 @@ class Megaservice_microfiches extends Module
     }
 
     /**
+     * Rend UN panneau à onglets (vanilla JS, indépendant de la version de
+     * Bootstrap JS du BO). $tabs : liste de ['label' => string, 'html' => string] ;
+     * le premier onglet est actif par défaut.
+     */
+    private function renderTabbedPanel(string $title, array $tabs): string
+    {
+        static $jsPrinted = false;
+        $uid = 'mstab' . substr(md5($title . count($tabs) . microtime(true)), 0, 8);
+
+        $nav = $content = '';
+        $i = 0;
+        foreach ($tabs as $tab) {
+            $active = ($i === 0);
+            $tid = $uid . '_' . $i;
+            $nav .= '<li role="presentation" class="' . ($active ? 'active' : '') . '">'
+                . '<a href="#' . $tid . '" class="js-ms-tab" data-ms-tab="' . $tid . '">'
+                . htmlspecialchars($tab['label']) . '</a></li>';
+            $content .= '<div class="tab-pane' . ($active ? ' active' : '') . '" id="' . $tid . '"'
+                . ' style="padding-top:15px;' . ($active ? '' : 'display:none;') . '">'
+                . $tab['html'] . '</div>';
+            $i++;
+        }
+
+        // Bascule d'onglet en vanilla JS : ne dépend pas de data-toggle="tab"
+        // (donc pas du plugin Bootstrap JS, dont la version varie selon le BO).
+        // Imprimé une seule fois par rendu de page (plusieurs sections = 1 handler).
+        $js = '';
+        if (!$jsPrinted) {
+            $jsPrinted = true;
+            $js = '<script>document.addEventListener("click",function(e){'
+                . 'var a=e.target.closest&&e.target.closest(".js-ms-tab");if(!a)return;e.preventDefault();'
+                . 'var panel=a.closest(".panel");if(!panel)return;'
+                . 'panel.querySelectorAll(".nav-tabs > li").forEach(function(li){li.classList.remove("active");});'
+                . 'a.parentNode.classList.add("active");'
+                . 'panel.querySelectorAll(".tab-content > .tab-pane").forEach(function(p){p.style.display="none";p.classList.remove("active");});'
+                . 'var t=document.getElementById(a.getAttribute("data-ms-tab"));'
+                . 'if(t){t.style.display="";t.classList.add("active");}'
+                . '});</script>';
+        }
+
+        return '<div class="panel">'
+            . ($title !== '' ? '<h3>' . htmlspecialchars($title) . '</h3>' : '')
+            . '<ul class="nav nav-tabs" role="tablist">' . $nav . '</ul>'
+            . '<div class="tab-content">' . $content . '</div>'
+            . '</div>' . $js;
+    }
+
+    /**
      * @param array<string, array{path: string, size_mb: float, modified: string}> $csvs
      */
     private function renderImportPage(string $importsDir, array $csvs): string
@@ -603,11 +651,9 @@ class Megaservice_microfiches extends Module
         $dir   = htmlspecialchars($importsDir);
         $umax  = htmlspecialchars((string) ini_get('upload_max_filesize'));
         $pmax  = htmlspecialchars((string) ini_get('post_max_size'));
-        $out   = '';
 
-        // -- Panel d'upload (toujours visible) --------------------------------
-        $out .= '<div class="panel">'
-            . '<h3>Téléverser un CSV motos</h3>'
+        // -- Onglet 1 : téléverser un nouveau CSV -----------------------------
+        $tabUpload = '<h4 style="margin-top:0">Téléverser un CSV motos</h4>'
             . '<form method="post" action="" enctype="multipart/form-data">'
             . '<p>Sélectionner un fichier <code>.csv</code> dont le nom contient '
             . '<strong>KTM</strong>, <strong>HQV</strong> ou <strong>GASGAS</strong> '
@@ -620,54 +666,58 @@ class Megaservice_microfiches extends Module
             . '<p class="help-block"><em>Limites PHP serveur : upload_max_filesize=' . $umax
             . ', post_max_size=' . $pmax . '. KTM_MOTORCYCLES.csv fait ~32 Mo — '
             . 'si l\'upload échoue, augmenter ces valeurs dans php.ini ou .htaccess.</em></p>'
-            . '</form>'
-            . '</div>';
+            . '</form>';
 
-        // -- Panel des CSV déjà présents --------------------------------------
+        // -- Onglet 2 : réimporter un CSV déjà présent ------------------------
+        $desc = '<p class="alert alert-info" style="margin-top:0">'
+            . '<strong>À quoi sert cet onglet ?</strong> Il liste les CSV motos <strong>déjà présents '
+            . 'sur le serveur</strong> (dossier <code>' . $dir . '</code>) et permet de <strong>relancer '
+            . 'leur import sans les re-téléverser</strong> — utile après une mise à jour du code d\'import '
+            . 'ou pour réappliquer un fichier déjà déposé. Pour ajouter un nouveau fichier, utilisez '
+            . 'l\'onglet « Téléverser un nouveau CSV ».</p>';
+
         if ($csvs === []) {
-            $out .= '<div class="alert alert-info">'
-                . '<p>Aucun CSV motos présent dans <code>' . $dir . '</code> pour l\'instant. '
-                . 'Utiliser le panneau d\'upload ci-dessus pour en déposer un.</p>'
-                . '</div>';
-            return $out;
-        }
-
-        $rows = '';
-        foreach (MsMoto::MARQUES as $marque) {
-            if (!isset($csvs[$marque])) {
+            $tabReimport = $desc
+                . '<p><em>Aucun CSV motos présent dans <code>' . $dir . '</code> pour l\'instant.</em></p>';
+        } else {
+            $rows = '';
+            foreach (MsMoto::MARQUES as $marque) {
+                if (!isset($csvs[$marque])) {
+                    $rows .= sprintf(
+                        '<tr><td><strong>%s</strong></td><td colspan="2"><em>fichier absent</em></td><td>&mdash;</td></tr>',
+                        $marque
+                    );
+                    continue;
+                }
+                $c = $csvs[$marque];
                 $rows .= sprintf(
-                    '<tr><td><strong>%s</strong></td><td colspan="2"><em>fichier absent</em></td><td>&mdash;</td></tr>',
+                    '<tr><td><strong>%s</strong></td><td>%s Mo</td><td>%s</td>'
+                    . '<td><button type="submit" name="submitImportMotos_%s" value="1" class="btn btn-default">Importer %s</button></td></tr>',
+                    $marque,
+                    $c['size_mb'],
+                    $c['modified'],
+                    $marque,
                     $marque
                 );
-                continue;
             }
-            $c = $csvs[$marque];
-            $rows .= sprintf(
-                '<tr><td><strong>%s</strong></td><td>%s Mo</td><td>%s</td>'
-                . '<td><button type="submit" name="submitImportMotos_%s" value="1" class="btn btn-default">Importer %s</button></td></tr>',
-                $marque,
-                $c['size_mb'],
-                $c['modified'],
-                $marque,
-                $marque
-            );
+
+            $tabReimport = $desc
+                . '<form method="post" action="">'
+                . '<table class="table">'
+                . '<thead><tr><th>Marque</th><th>Taille</th><th>Modifié</th><th>Action</th></tr></thead>'
+                . '<tbody>' . $rows . '</tbody>'
+                . '</table>'
+                . '<p><button type="submit" name="submitImportAllMotos" value="1" class="btn btn-primary">'
+                . 'Importer les ' . count($csvs) . ' CSV disponibles'
+                . '</button></p>'
+                . '<p class="help-block"><em>Idempotent : un réimport met à jour les motos existantes (clé : MODELNUMBER), ne réactive pas une moto désactivée manuellement.</em></p>'
+                . '</form>';
         }
 
-        $out .= '<div class="panel">'
-            . '<h3>Réimporter un CSV déjà présent</h3>'
-            . '<form method="post" action="">'
-            . '<table class="table">'
-            . '<thead><tr><th>Marque</th><th>Taille</th><th>Modifié</th><th>Action</th></tr></thead>'
-            . '<tbody>' . $rows . '</tbody>'
-            . '</table>'
-            . '<p><button type="submit" name="submitImportAllMotos" value="1" class="btn btn-primary">'
-            . 'Importer les ' . count($csvs) . ' CSV disponibles'
-            . '</button></p>'
-            . '<p class="help-block"><em>Idempotent : un réimport met à jour les motos existantes (clé : MODELNUMBER), ne réactive pas une moto désactivée manuellement.</em></p>'
-            . '</form>'
-            . '</div>';
-
-        return $out;
+        return $this->renderTabbedPanel('Import motos', [
+            ['label' => 'Téléverser un nouveau CSV', 'html' => $tabUpload],
+            ['label' => 'Réimporter un CSV déjà présent', 'html' => $tabReimport],
+        ]);
     }
 
     /**
@@ -1344,31 +1394,26 @@ HTML;
         $dir  = htmlspecialchars($importsDir);
         $umax = htmlspecialchars((string) ini_get('upload_max_filesize'));
         $pmax = htmlspecialchars((string) ini_get('post_max_size'));
-        $out  = '';
 
-        // -- Panel d'upload microfiches (multi-file) ----------------------
-        $out .= '<div class="panel">'
-            . '<h3>Téléverser un ou plusieurs CSV microfiches</h3>'
+        // -- Onglet 1 : téléverser (multi-CSV + ZIP) ----------------------
+        $tabUpload = '<h4 style="margin-top:0">Téléverser un ou plusieurs CSV microfiches</h4>'
             . '<form method="post" action="" enctype="multipart/form-data">'
             . '<p>Sélectionner <strong>un ou plusieurs</strong> fichiers <code>.csv</code> '
             . '(Ctrl+clic / Cmd+clic pour multi-sélection). Le nom de chaque fichier (sans extension) '
             . 'doit correspondre au <strong>serial constructeur</strong> d\'une moto déjà en BDD '
             . '(ex. <code>F0403X7.csv</code> pour la GASGAS EC 300 2024). '
-            . 'Chaque fichier est déposé dans <code>' . $dir . '</code> puis importé indépendamment '
-            . '(un échec sur un fichier ne bloque pas les autres).</p>'
+            . 'Chaque fichier est déposé dans <code>' . $dir . '</code> ; lancez ensuite l\'import '
+            . 'depuis l\'onglet « CSV microfiches présents ».</p>'
             . '<p><input type="file" name="microfiches_csv_files[]" accept=".csv" multiple required /> '
             . '<button type="submit" name="submitUploadMicrofichesCsv" value="1" class="btn btn-primary">'
-            . 'Téléverser et importer</button></p>'
+            . 'Téléverser</button></p>'
             . '<p class="help-block"><em>Pré-requis : importer d\'abord le CSV motos correspondant '
             . '(la moto pivot doit exister dans <code>ps_ms_moto</code>). '
             . 'Limites PHP serveur : upload_max_filesize=' . $umax . ', post_max_size=' . $pmax
             . ' (somme des fichiers).</em></p>'
             . '</form>'
-            . '</div>';
-
-        // -- Panel d'upload microfiches (ZIP) -----------------------------
-        $out .= '<div class="panel">'
-            . '<h3>Téléverser un ZIP contenant N CSV microfiches</h3>'
+            . '<hr />'
+            . '<h4>Téléverser un ZIP contenant N CSV microfiches</h4>'
             . '<form method="post" action="" enctype="multipart/form-data">'
             . '<p>Pour les très gros batches (au-delà des limites HTTP du multi-file), envoyer '
             . 'un <strong>fichier ZIP</strong> contenant les CSV à plat (1 seul niveau, pas de sous-dossiers). '
@@ -1378,16 +1423,25 @@ HTML;
             . '<button type="submit" name="submitUploadMicrofichesZip" value="1" class="btn btn-primary">'
             . 'Téléverser le ZIP</button></p>'
             . '<p class="help-block"><em>Sécurité : seuls les <code>.csv</code> à nom valide sont '
-            . 'extraits, les chemins sont aplatis (basename). Garde-fou anti zip-bomb à 5000 fichiers.</em></p>'
-            . '</form>'
-            . '</div>';
+            . 'extraits, les chemins sont aplatis (basename). Garde-fou anti zip-bomb à 5000 fichiers. '
+            . 'Après l\'upload, lancez l\'import depuis l\'onglet « CSV microfiches présents ».</em></p>'
+            . '</form>';
 
-        // -- Panel des CSV déjà présents ---------------------------------
+        // -- Onglet 2 : CSV présents --------------------------------------
+        $descPresent = '<p class="alert alert-info" style="margin-top:0">'
+            . 'CSV microfiches <strong>présents sur le serveur</strong> (<code>' . $dir . '</code>). '
+            . 'Statut « À importer » = pas encore en base, « ✓ Importé » = déjà traité. '
+            . 'Après un upload (CSV ou ZIP), cliquez <strong>« Tout importer ce qui est nouveau »</strong> '
+            . '(traitement par lots, sans time-out) ; ou réimportez un fichier précis via son bouton.</p>';
+
         if ($csvs === []) {
-            $out .= '<div class="alert alert-info">'
-                . '<p>Aucun CSV microfiches présent dans <code>' . $dir . '</code> pour l\'instant.</p>'
-                . '</div>';
-            return $out;
+            $tabPresent = $descPresent
+                . '<p><em>Aucun CSV microfiches présent dans <code>' . $dir . '</code> pour l\'instant.</em></p>';
+
+            return $this->renderTabbedPanel('Import microfiches', [
+                ['label' => 'Téléverser des CSV', 'html' => $tabUpload],
+                ['label' => 'CSV microfiches présents', 'html' => $tabPresent],
+            ]);
         }
 
         // Compte les CSV jamais importés pour informer le bouton "Tout importer".
@@ -1452,8 +1506,11 @@ HTML;
             . "});"
             . "})(this);";
 
-        $out .= '<div class="panel">'
-            . '<h3>CSV microfiches présents dans <code>' . $dir . '</code></h3>'
+        // En-têtes de colonnes collants (sticky) pour rester visibles pendant le
+        // scroll interne de la liste.
+        $stickyTh = 'position:sticky;top:0;background:#fafafa;z-index:1';
+
+        $tabPresent = $descPresent
             . '<form method="post" action="">'
             . '<div class="row" style="margin-bottom:10px">'
             . '<div class="col-md-6">'
@@ -1484,19 +1541,23 @@ HTML;
             . '</div>'
             . '<p id="ms-mf-import-status" class="help-block" style="margin:0"></p>'
             . '</div>'
-            . '<table id="ms-microfiches-csv-table" class="table">'
+            // Scroll interne : la liste peut compter des milliers de CSV, on la
+            // cantonne dans une zone à hauteur fixe plutôt que d'étirer la page.
+            . '<div style="max-height:460px;overflow:auto;border:1px solid #ddd;border-radius:3px">'
+            . '<table id="ms-microfiches-csv-table" class="table" style="margin-bottom:0">'
             . '<thead><tr>'
-            . '<th>Serial moto</th>'
-            . '<th>Statut</th>'
-            . '<th style="text-align:right">Microfiches</th>'
-            . '<th style="text-align:right">Hotspots</th>'
-            . '<th>Dernier import</th>'
-            . '<th>Taille</th>'
-            . '<th>Fichier modifié</th>'
-            . '<th>Action</th>'
+            . '<th style="' . $stickyTh . '">Serial moto</th>'
+            . '<th style="' . $stickyTh . '">Statut</th>'
+            . '<th style="text-align:right;' . $stickyTh . '">Microfiches</th>'
+            . '<th style="text-align:right;' . $stickyTh . '">Hotspots</th>'
+            . '<th style="' . $stickyTh . '">Dernier import</th>'
+            . '<th style="' . $stickyTh . '">Taille</th>'
+            . '<th style="' . $stickyTh . '">Fichier modifié</th>'
+            . '<th style="' . $stickyTh . '">Action</th>'
             . '</tr></thead>'
             . '<tbody>' . $rows . '</tbody>'
             . '</table>'
+            . '</div>'
             . '<p class="help-block"><em>Idempotent : un réimport met à jour les microfiches '
             . 'et hotspots existants (clés : (moto+catégorie+nom) et (microfiche+article+sequence)). '
             . '<strong>Tout importer ce qui est nouveau</strong> traite uniquement les CSV avec '
@@ -1504,10 +1565,12 @@ HTML;
             . 'Traité par petits lots (requêtes répétées) : un gros backlog ne bloque plus le navigateur '
             . 'ni le serveur sur une seule requête sans fin.</em></p>'
             . '</form>'
-            . '</div>'
             . $this->microfichesImportBatchScript();
 
-        return $out;
+        return $this->renderTabbedPanel('Import microfiches', [
+            ['label' => 'Téléverser des CSV', 'html' => $tabUpload],
+            ['label' => 'CSV microfiches présents', 'html' => $tabPresent],
+        ]);
     }
 
     /**
