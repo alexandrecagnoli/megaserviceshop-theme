@@ -84,5 +84,12 @@
     </div>
   </div>
 
+  {* Modales blockwishlist (créer / supprimer / connexion / toast / ajout) —
+     injectées par le hook displayFooter que notre footer custom n'appelle pas
+     par ailleurs. Sans elles, « Créer une nouvelle liste » n'ouvre rien (ticket
+     #82). Scopé au seul blockwishlist pour ne PAS réafficher les blocs natifs
+     ps_linklist / ps_customeraccountlinks / ps_contactinfo (remplacés ci-dessus). *}
+  {hook h='displayFooter' mod='blockwishlist'}
+
 </footer>
 {/block}
