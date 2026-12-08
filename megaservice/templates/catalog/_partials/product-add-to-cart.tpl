@@ -76,10 +76,17 @@
          La condition précédente était `$product.add_to_cart_url` : elle aurait
          masqué le bouton sur une moto neuve non vendue en ligne, ce qui est le
          cas normal. Seule la catégorie décide désormais. Cf. ProductController. *}
+      {* Renvoie sur la page contact avec l'objet « Demande d'essai » présélectionné
+         et un message pré-rédigé reprenant le modèle. Le gabarit contactform lit
+         ?subject= et ?message= (cf. override contactform.tpl). *}
       {if isset($ms_is_new_moto) && $ms_is_new_moto}
-        <button type="button" class="ms-product__btn-reserve">
+        {capture name='msEssaiMsg'}{l s='Bonjour, je souhaite réserver un essai pour le modèle : %s. Merci de me recontacter pour fixer un rendez-vous.' sprintf=[$product.name] d='Shop.Theme.Catalog'}{/capture}
+        <a
+          href="{$urls.pages.contact|escape:'html':'UTF-8'}?subject={'Demande d\'essai'|urlencode}&amp;message={$smarty.capture.msEssaiMsg|urlencode}"
+          class="ms-product__btn-reserve"
+        >
           {l s='Réserver un essai' d='Shop.Theme.Catalog'}
-        </button>
+        </a>
       {/if}
     </div>
 

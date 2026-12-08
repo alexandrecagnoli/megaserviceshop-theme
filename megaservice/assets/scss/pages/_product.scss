@@ -567,6 +567,9 @@
 }
 
 .ms-product__btn-reserve {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   height: 50px;
   background: transparent;
@@ -577,10 +580,13 @@
   font-size: 16px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
 
-  &:hover { background: $color-black; color: $color-white; }
+  &:hover,
+  &:focus { background: $color-black; color: $color-white; text-decoration: none; }
 }
 
 .ms-product__availability-msg {
