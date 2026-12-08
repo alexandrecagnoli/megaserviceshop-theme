@@ -29,7 +29,7 @@
           <label for="ms-contact-subject" class="form-control-label">{l s='Objet' d='Modules.Contactform.Shop'}</label>
           <select id="ms-contact-subject" name="id_contact" class="form-control">
             {foreach from=$contact.contacts item=contact_elt}
-              <option value="{$contact_elt.id_contact|escape:'htmlall':'UTF-8'}">{$contact_elt.name}</option>
+              <option value="{$contact_elt.id_contact|escape:'htmlall':'UTF-8'}"{if isset($smarty.get.subject) && $smarty.get.subject == $contact_elt.name} selected="selected"{/if}>{$contact_elt.name}</option>
             {/foreach}
           </select>
         </div>
@@ -37,6 +37,13 @@
         <div class="form-group">
           <label for="ms-contact-email" class="form-control-label">{l s='Adresse e-mail' d='Modules.Contactform.Shop'}</label>
           <input id="ms-contact-email" type="email" name="from" class="form-control" value="{$contact.email|escape:'htmlall':'UTF-8'}" required>
+        </div>
+
+        {* Téléphone facultatif — PrestaShop ne transmet pas ce champ nativement :
+           sa valeur est ajoutée au message à l'envoi (cf. script en bas de form). *}
+        <div class="form-group">
+          <label for="ms-contact-phone" class="form-control-label">{l s='Téléphone (facultatif)' d='Modules.Contactform.Shop'}</label>
+          <input id="ms-contact-phone" type="tel" name="phone" class="form-control" value="" autocomplete="tel">
         </div>
 
         {if $contact.orders}
@@ -60,7 +67,7 @@
 
         <div class="form-group">
           <label for="ms-contact-message" class="form-control-label">{l s='Message' d='Modules.Contactform.Shop'}</label>
-          <textarea id="ms-contact-message" name="message" class="form-control" rows="6" required>{if $contact.message}{$contact.message|escape:'htmlall':'UTF-8'}{/if}</textarea>
+          <textarea id="ms-contact-message" name="message" class="form-control" rows="6" required>{if $contact.message}{$contact.message|escape:'htmlall':'UTF-8'}{elseif isset($smarty.get.message)}{$smarty.get.message|escape:'htmlall':'UTF-8'}{/if}</textarea>
         </div>
 
         {hook h='displayGDPRConsent' id_module=$id_module}
@@ -82,4 +89,21 @@
     {/if}
 
   </form>
+
+  {* Le module contactform n'envoie que le champ `message`. On ajoute donc le
+     téléphone saisi à la fin du message juste avant l'envoi, sans doublon. *}
+  <script>
+    (function () {
+      var form = document.querySelector('.ms-contact-form form');
+      if (!form) { return; }
+      form.addEventListener('submit', function () {
+        var phone = form.querySelector('[name="phone"]');
+        var message = form.querySelector('[name="message"]');
+        if (!phone || !message) { return; }
+        var val = phone.value.trim();
+        if (val === '' || message.value.indexOf(val) !== -1) { return; }
+        message.value = message.value.replace(/\s+$/, '') + '\n\n' + '{l s='Téléphone :' d='Modules.Contactform.Shop' js=1}' + ' ' + val;
+      });
+    })();
+  </script>
 </section>
