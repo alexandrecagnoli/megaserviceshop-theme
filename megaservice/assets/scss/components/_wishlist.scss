@@ -452,3 +452,14 @@
     i.material-icons { font-size: 18px; }
   }
 }
+
+// ── Modales wishlist (créer / renommer) : espacer les CTA du champ ──────────
+// Le footer (boutons Annuler / Créer) était collé au champ de saisie
+// (ticket #82, ajustement UI). On ajoute un espace vertical + un léger gap
+// entre les deux boutons qui se touchaient.
+.wishlist-modal {
+  .modal-footer {
+    margin-top: $spacing-md;
+    gap: $spacing-sm;
+  }
+}
