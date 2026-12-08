@@ -61,6 +61,17 @@ CREATE TABLE IF NOT EXISTS `PREFIX_ms_microfiche_categorie` (
   KEY `idx_code` (`code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Dictionnaire maître (partie, numero) -> nom FR, alimenté depuis le glossaire
+-- EN->FR. L'import y lit le nom d'une catégorie à sa création (MicrofichesImporter
+-- ::referenceLabel) : une catégorie dont le numéro est connu naît en français au
+-- lieu d'un placeholder « TODO_ ». À seeder (cf. sql/seed/ms_microfiche_label.sql).
+CREATE TABLE IF NOT EXISTS `PREFIX_ms_microfiche_label` (
+  `partie`              ENUM('cycle','moteur') NOT NULL,
+  `numero_constructeur` SMALLINT UNSIGNED NOT NULL,
+  `nom_fr`              VARCHAR(128) NOT NULL,
+  PRIMARY KEY (`partie`, `numero_constructeur`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE IF NOT EXISTS `PREFIX_ms_microfiche` (
   `id_microfiche`    INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `id_moto`          INT UNSIGNED NOT NULL,

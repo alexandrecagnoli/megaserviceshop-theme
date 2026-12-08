@@ -219,11 +219,22 @@ class MicrofichesImporter
             return $this->catCache[$key] = (int) $val;
         }
 
-        // Auto-création (brief §6.1.E) : code TODO_<partie>_<num>, nom_fr NULL
-        $code = MicrofichesTaxonomy::autoCreatedCode($partie, $numero);
-        $ok   = $db->execute(
+        // Auto-création. Si le numéro est connu de la table de référence des
+        // libellés (ms_microfiche_label, alimentée depuis le glossaire EN→FR),
+        // la catégorie naît NOMMÉE (code <partie>_<num>, nom_fr FR). Sinon elle
+        // reste un placeholder « TODO_ » (nom_fr NULL), signalé pour traduction
+        // (brief §6.1.E). Évite que chaque nouvelle moto réintroduise des « TODO ».
+        $refNomFr = $this->referenceLabel($partie, $numero);
+        if ($refNomFr !== null) {
+            $code     = sprintf('%s_%d', $partie, $numero);
+            $nomFrSql = "'" . pSQL($refNomFr) . "'";
+        } else {
+            $code     = MicrofichesTaxonomy::autoCreatedCode($partie, $numero);
+            $nomFrSql = 'NULL';
+        }
+        $ok = $db->execute(
             "INSERT INTO `$table` (`partie`, `numero_constructeur`, `code`, `nom_fr`, `ordre_affichage`, `active`) "
-            . "VALUES ('" . pSQL($partie) . "', $numero, '" . pSQL($code) . "', NULL, $numero, 1)"
+            . "VALUES ('" . pSQL($partie) . "', $numero, '" . pSQL($code) . "', $nomFrSql, $numero, 1)"
         );
         if (!$ok) {
             $report->addError('categorie', $key, $db->getMsgError());
@@ -231,8 +242,50 @@ class MicrofichesImporter
         }
         $newId = (int) $db->Insert_ID();
         $report->incCategoriesCreated();
-        $report->addAutoCreatedCategory($partie, $numero, $code);
+        // Ne signaler « à traduire » que les catégories réellement sans nom FR.
+        if ($refNomFr === null) {
+            $report->addAutoCreatedCategory($partie, $numero, $code);
+        }
         return $this->catCache[$key] = $newId;
+    }
+
+    /**
+     * Nom FR de référence pour une catégorie (partie, numéro), lu dans la table
+     * ms_microfiche_label (dictionnaire maître, alimenté depuis le glossaire
+     * EN→FR). Null si le numéro n'y figure pas encore. Garantit l'existence de
+     * la table (self-heal) pour ne pas casser l'import sur un environnement pas
+     * encore seedé.
+     */
+    private function referenceLabel(string $partie, int $numero): ?string
+    {
+        $this->ensureLabelTable();
+        $db    = Db::getInstance();
+        $table = _DB_PREFIX_ . 'ms_microfiche_label';
+        // NB : Db::getValue() ajoute automatiquement LIMIT 1 → ne PAS le mettre ici.
+        $val = $db->getValue(
+            "SELECT `nom_fr` FROM `$table` "
+            . "WHERE `partie` = '" . pSQL($partie) . "' AND `numero_constructeur` = $numero"
+        );
+        return ($val !== false && $val !== null && $val !== '') ? (string) $val : null;
+    }
+
+    /** Crée la table de référence si absente (une seule fois par exécution). */
+    private function ensureLabelTable(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        $table = _DB_PREFIX_ . 'ms_microfiche_label';
+        Db::getInstance()->execute(
+            "CREATE TABLE IF NOT EXISTS `$table` ("
+            . "`partie` ENUM('cycle','moteur') NOT NULL,"
+            . "`numero_constructeur` SMALLINT UNSIGNED NOT NULL,"
+            . "`nom_fr` VARCHAR(128) NOT NULL,"
+            . "PRIMARY KEY (`partie`, `numero_constructeur`)"
+            . ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci"
+        );
     }
 
     private function upsertMicrofiche(int $motoId, int $catId, array $data, MicrofichesImportReport $report): ?int
