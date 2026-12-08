@@ -826,7 +826,18 @@ class Megaservice_microfiches extends Module
 
         $out = $this->renderUploadBatchSummary($perFileReport);
         if ($csvsToImport !== []) {
-            $out .= $this->runMicrofichesImports($csvsToImport);
+            // Découplage upload / import (tickets #91, #87) : on NE lance PLUS
+            // l'import en ligne ici. Un import synchrone de tous les fichiers dans
+            // la requête d'upload dépassait le time-out serveur (504 sur gros ZIP).
+            // Les fichiers sont déposés dans data/imports/ ; l'import réel se fait
+            // ensuite via le bouton « Importer les nouveaux », qui tourne PAR LOTS
+            // et reprend jusqu'à épuisement sans jamais time-outer
+            // (cf. ajaxImportNewMicrofichesBatch).
+            $out .= $this->renderAlert('success', sprintf(
+                '%d fichier(s) CSV déposé(s) et prêt(s). Cliquez sur « Importer les nouveaux » '
+                . 'ci-dessous pour lancer l\'import par lots (sans risque de time-out).',
+                count($csvsToImport)
+            ));
         }
         return $out;
     }
@@ -1024,7 +1035,18 @@ class Megaservice_microfiches extends Module
 
         $out = $this->renderUploadBatchSummary($perFileReport);
         if ($csvsToImport !== []) {
-            $out .= $this->runMicrofichesImports($csvsToImport);
+            // Découplage upload / import (tickets #91, #87) : on NE lance PLUS
+            // l'import en ligne ici. Un import synchrone de tous les fichiers dans
+            // la requête d'upload dépassait le time-out serveur (504 sur gros ZIP).
+            // Les fichiers sont déposés dans data/imports/ ; l'import réel se fait
+            // ensuite via le bouton « Importer les nouveaux », qui tourne PAR LOTS
+            // et reprend jusqu'à épuisement sans jamais time-outer
+            // (cf. ajaxImportNewMicrofichesBatch).
+            $out .= $this->renderAlert('success', sprintf(
+                '%d fichier(s) CSV déposé(s) et prêt(s). Cliquez sur « Importer les nouveaux » '
+                . 'ci-dessous pour lancer l\'import par lots (sans risque de time-out).',
+                count($csvsToImport)
+            ));
         }
         return $out;
     }
