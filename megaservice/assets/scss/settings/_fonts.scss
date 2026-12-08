@@ -51,11 +51,11 @@
 
 // ============================================
 // BLENDER PRO — typo des titres
-// Note: convertir en WOFF2 via transfonter.org
+// Fichiers WOFF2 présents dans assets/fonts/ (les .ttf n'existent pas : 404).
 // ============================================
 @font-face {
   font-family: 'Blender Pro';
-  src: url('../fonts/fonnts.com-Blender_Pro_Thin.ttf') format('truetype');
+  src: url('../fonts/fonnts.com-Blender_Pro_Thin.woff2') format('woff2');
   font-weight: 100;
   font-style: normal;
   font-display: swap;
@@ -63,7 +63,7 @@
 
 @font-face {
   font-family: 'Blender Pro';
-  src: url('../fonts/fonnts.com-Blender_Pro_Medium.ttf') format('truetype');
+  src: url('../fonts/fonnts.com-Blender_Pro_Medium.woff2') format('woff2');
   font-weight: 500;
   font-style: normal;
   font-display: swap;
@@ -71,7 +71,7 @@
 
 @font-face {
   font-family: 'Blender Pro';
-  src: url('../fonts/fonnts.com-Blender_Pro_Bold.ttf') format('truetype');
+  src: url('../fonts/fonnts.com-Blender_Pro_Bold.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -79,7 +79,7 @@
 
 @font-face {
   font-family: 'Blender Pro';
-  src: url('../fonts/fonnts.com-Blender_Pro_Heavy.ttf') format('truetype');
+  src: url('../fonts/fonnts.com-Blender_Pro_Heavy.woff2') format('woff2');
   font-weight: 800;
   font-style: normal;
   font-display: swap;
