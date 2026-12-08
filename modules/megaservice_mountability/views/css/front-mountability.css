@@ -44,7 +44,7 @@
   outline: 0;
   background: transparent;
   color: #000;
-  font-family: "Trade Gothic", sans-serif;
+  font-family: "Trade Gothic LT", sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: normal;
@@ -70,8 +70,9 @@
 
 .ms-mount__row {
   display: grid;
-  /* Modèle 350px, type 250px, années = tout le reste. */
-  grid-template-columns: 350px 250px 1fr;
+  /* Colonnes proportionnelles (alignées d'une ligne à l'autre) : le modèle
+     prend la moitié, les noms longs passent à la ligne au lieu de déborder. */
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
   gap: 20px;
   padding: 10px 20px;
@@ -96,20 +97,20 @@
   font-weight: 900;
   line-height: normal;
   text-transform: uppercase;
-  white-space: nowrap; /* jamais sur 2 lignes */
+  overflow-wrap: break-word;
 }
 
 .ms-mount__type,
 .ms-mount__years {
   color: #000;
-  font-family: "Trade Gothic", sans-serif;
+  font-family: "Trade Gothic LT", sans-serif;
   font-size: 16px;
   font-weight: 400;
   line-height: normal;
 }
 
 .ms-mount__type {
-  white-space: nowrap; /* jamais sur 2 lignes */
+  overflow-wrap: break-word;
 }
 
 /* Les années (dernière colonne) peuvent, elles, passer sur plusieurs lignes. */
@@ -130,7 +131,7 @@
 .ms-mount__empty {
   padding: 16px 20px;
   color: #484848;
-  font-family: "Trade Gothic", sans-serif;
+  font-family: "Trade Gothic LT", sans-serif;
   font-size: 16px;
 }
 
