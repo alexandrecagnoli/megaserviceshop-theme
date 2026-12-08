@@ -128,7 +128,10 @@ class MsMoto extends ObjectModel
 
         foreach ($candidates as $candidate) {
             if (is_file(_PS_ROOT_DIR_ . '/img/ms_moto/' . $candidate)) {
-                return __PS_BASE_URI__ . 'img/ms_moto/' . $candidate;
+                // Encodé segment par segment : les noms constructeur contiennent
+                // des « # » que le navigateur lirait comme une ancre (REC-89).
+                return __PS_BASE_URI__ . 'img/ms_moto/'
+                    . implode('/', array_map('rawurlencode', explode('/', $candidate)));
             }
         }
 

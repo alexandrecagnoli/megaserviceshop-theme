@@ -638,7 +638,9 @@ class CategoryController extends CategoryControllerCore
 
         foreach ([$detoure, $rel] as $candidate) {
             if (is_file(_PS_ROOT_DIR_ . '/img/ms_moto/' . $candidate)) {
-                return __PS_BASE_URI__ . 'img/ms_moto/' . $candidate;
+                // « # » dans les noms constructeur : à encoder (REC-89).
+                return __PS_BASE_URI__ . 'img/ms_moto/'
+                    . implode('/', array_map('rawurlencode', explode('/', $candidate)));
             }
         }
 
