@@ -25,11 +25,7 @@
 {* TOUTES les variantes en menu déroulant (demande Alex) : quel que soit le type
    de groupe (select / radio / color), on affiche un <select> unique. On garde le
    design « liste déroulante » du thème (ms-product__qty-*) et les attributs
-   data-product-attribute / name=group[...] attendus par product.js natif.
-
-   Disponibilité par option : sur un produit à UN SEUL groupe, chaque option = une
-   déclinaison → on suffixe le libellé avec la dispo (cf. ms_variant_availability,
-   calculé dans override ProductController). Multi-groupes → pas de suffixe (map vide). *}
+   data-product-attribute / name=group[...] attendus par product.js natif. *}
 <div class="product-variants js-product-variants">
   {foreach from=$groups key=id_attribute_group item=group}
     {if !empty($group.attributes)}
@@ -51,7 +47,7 @@
               data-product-attribute="{$id_attribute_group}"
               name="group[{$id_attribute_group}]">
               {foreach from=$group.attributes key=id_attribute item=group_attribute}
-                <option value="{$id_attribute}" title="{$group_attribute.name}"{if $group_attribute.selected} selected="selected"{/if}>{$group_attribute.name}{if isset($ms_variant_availability) && isset($ms_variant_availability[$id_attribute])} — {$ms_variant_availability[$id_attribute].label}{/if}</option>
+                <option value="{$id_attribute}" title="{$group_attribute.name}"{if $group_attribute.selected} selected="selected"{/if}>{$group_attribute.name}</option>
               {/foreach}
             </select>
             <svg class="ms-product__qty-chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
