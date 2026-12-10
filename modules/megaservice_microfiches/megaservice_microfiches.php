@@ -1146,19 +1146,29 @@ class Megaservice_microfiches extends Module
         // Enrichissement BDD : 1 SELECT pour les stats microfiches, 1 pour
         // les hotspots (ces 2 jointures cumulées en une seule génèreraient
         // un produit cartésien lourd).
+        //
+        // Le serial du fichier est résolu via ms_moto_serial, EXACTEMENT comme
+        // le fait MicrofichesImporter::resolveMotoId(). L'ancienne jointure sur
+        // ms_moto.serial_constructeur (un seul serial par moto) ne voyait ni
+        // les serials « frères », ni la bonne ligne quand un serial reste porté
+        // par une ancienne ligne désactivée (import motos du 04/12) : 1 032
+        // fichiers déjà importés s'affichaient à 0 microfiche, étaient donc
+        // « nouveaux » pour toujours, et le traitement global les réimportait à
+        // chaque lot sans jamais atteindre les vrais nouveaux fichiers (REC-92).
+        // ms_moto_serial.serial est la clé primaire : une ligne par fichier.
         if ($found !== []) {
             $serials    = array_keys($found);
             $serialList = "'" . implode("','", array_map('pSQL', $serials)) . "'";
             $db         = Db::getInstance();
 
             $statsRows = (array) $db->executeS(
-                'SELECT m.`serial_constructeur` AS `serial`, m.`id_moto`, '
+                'SELECT s.`serial`, s.`id_moto`, '
                 . 'COUNT(DISTINCT mf.`id_microfiche`) AS `nb_microfiches`, '
                 . 'MAX(mf.`date_upd`) AS `last_import` '
-                . 'FROM `' . _DB_PREFIX_ . 'ms_moto` m '
-                . 'LEFT JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = m.`id_moto` '
-                . "WHERE m.`serial_constructeur` IN ($serialList) "
-                . 'GROUP BY m.`id_moto`'
+                . 'FROM `' . _DB_PREFIX_ . 'ms_moto_serial` s '
+                . 'LEFT JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = s.`id_moto` '
+                . "WHERE s.`serial` IN ($serialList) "
+                . 'GROUP BY s.`serial`, s.`id_moto`'
             );
             foreach ($statsRows as $r) {
                 $s = (string) $r['serial'];
@@ -1171,12 +1181,12 @@ class Megaservice_microfiches extends Module
             }
 
             $hotspotsRows = (array) $db->executeS(
-                'SELECT m.`serial_constructeur` AS `serial`, COUNT(*) AS `nb_hotspots` '
-                . 'FROM `' . _DB_PREFIX_ . 'ms_moto` m '
-                . 'JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = m.`id_moto` '
+                'SELECT s.`serial`, COUNT(*) AS `nb_hotspots` '
+                . 'FROM `' . _DB_PREFIX_ . 'ms_moto_serial` s '
+                . 'JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = s.`id_moto` '
                 . 'JOIN `' . _DB_PREFIX_ . 'ms_microfiche_hotspot` h ON h.`id_microfiche` = mf.`id_microfiche` '
-                . "WHERE m.`serial_constructeur` IN ($serialList) "
-                . 'GROUP BY m.`id_moto`'
+                . "WHERE s.`serial` IN ($serialList) "
+                . 'GROUP BY s.`serial`'
             );
             foreach ($hotspotsRows as $r) {
                 $s = (string) $r['serial'];
