@@ -371,6 +371,15 @@ class Megaservice_microfiches extends Module
             // ajaxImportNewMicrofichesBatch() se termine toujours par exit().
         }
 
+        // ── AJAX : bouton « Importer » / « Réimporter » d'une ligne ──
+        // Le formulaire rechargeait la page, qui revenait sur le premier onglet
+        // (« Motos ») : il fallait recliquer sur Microfiches puis sur « CSV
+        // microfiches présents » après chaque moto importée.
+        if (Tools::isSubmit('ajaxImportOneMicrofiche')) {
+            $this->ajaxImportOneMicrofiche($importsDir);
+            // ajaxImportOneMicrofiche() se termine toujours par exit().
+        }
+
         $output = '';
 
         // Idempotent : crée les Tabs ajoutés via mise à jour du module sans
@@ -1156,47 +1165,71 @@ class Megaservice_microfiches extends Module
         // « nouveaux » pour toujours, et le traitement global les réimportait à
         // chaque lot sans jamais atteindre les vrais nouveaux fichiers (REC-92).
         // ms_moto_serial.serial est la clé primaire : une ligne par fichier.
-        if ($found !== []) {
-            $serials    = array_keys($found);
-            $serialList = "'" . implode("','", array_map('pSQL', $serials)) . "'";
-            $db         = Db::getInstance();
-
-            $statsRows = (array) $db->executeS(
-                'SELECT s.`serial`, s.`id_moto`, '
-                . 'COUNT(DISTINCT mf.`id_microfiche`) AS `nb_microfiches`, '
-                . 'MAX(mf.`date_upd`) AS `last_import` '
-                . 'FROM `' . _DB_PREFIX_ . 'ms_moto_serial` s '
-                . 'LEFT JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = s.`id_moto` '
-                . "WHERE s.`serial` IN ($serialList) "
-                . 'GROUP BY s.`serial`, s.`id_moto`'
-            );
-            foreach ($statsRows as $r) {
-                $s = (string) $r['serial'];
-                if (isset($found[$s])) {
-                    $found[$s]['id_moto']        = (int) $r['id_moto'];
-                    $found[$s]['nb_microfiches'] = (int) $r['nb_microfiches'];
-                    $found[$s]['last_import']    = ($r['last_import'] && $r['last_import'] !== '0000-00-00 00:00:00')
-                        ? (string) $r['last_import'] : null;
-                }
-            }
-
-            $hotspotsRows = (array) $db->executeS(
-                'SELECT s.`serial`, COUNT(*) AS `nb_hotspots` '
-                . 'FROM `' . _DB_PREFIX_ . 'ms_moto_serial` s '
-                . 'JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = s.`id_moto` '
-                . 'JOIN `' . _DB_PREFIX_ . 'ms_microfiche_hotspot` h ON h.`id_microfiche` = mf.`id_microfiche` '
-                . "WHERE s.`serial` IN ($serialList) "
-                . 'GROUP BY s.`serial`'
-            );
-            foreach ($hotspotsRows as $r) {
-                $s = (string) $r['serial'];
-                if (isset($found[$s])) {
-                    $found[$s]['nb_hotspots'] = (int) $r['nb_hotspots'];
-                }
+        foreach ($this->fetchMicroficheStats(array_keys($found)) as $s => $stats) {
+            if (isset($found[$s])) {
+                $found[$s] = array_merge($found[$s], $stats);
             }
         }
 
         return $found;
+    }
+
+    /**
+     * Statistiques BDD (moto résolue, nb microfiches, nb hotspots, dernier
+     * import) pour une liste de serials de fichiers. Partagé par le scan de la
+     * liste et par l'import AJAX d'une ligne, pour que la ligne mise à jour
+     * après import affiche exactement ce que donnerait un rechargement.
+     *
+     * Un serial absent de ms_moto_serial n'a pas d'entrée dans le résultat.
+     *
+     * @param array<int,string> $serials
+     * @return array<string, array{id_moto:int, nb_microfiches:int, last_import:?string, nb_hotspots:int}>
+     */
+    private function fetchMicroficheStats(array $serials): array
+    {
+        $stats = [];
+        if ($serials === []) {
+            return $stats;
+        }
+        $serialList = "'" . implode("','", array_map('pSQL', $serials)) . "'";
+        $db         = Db::getInstance();
+
+        $statsRows = (array) $db->executeS(
+            'SELECT s.`serial`, s.`id_moto`, '
+            . 'COUNT(DISTINCT mf.`id_microfiche`) AS `nb_microfiches`, '
+            . 'MAX(mf.`date_upd`) AS `last_import` '
+            . 'FROM `' . _DB_PREFIX_ . 'ms_moto_serial` s '
+            . 'LEFT JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = s.`id_moto` '
+            . "WHERE s.`serial` IN ($serialList) "
+            . 'GROUP BY s.`serial`, s.`id_moto`'
+        );
+        foreach ($statsRows as $r) {
+            $s = (string) $r['serial'];
+            $stats[$s] = [
+                'id_moto'        => (int) $r['id_moto'],
+                'nb_microfiches' => (int) $r['nb_microfiches'],
+                'last_import'    => ($r['last_import'] && $r['last_import'] !== '0000-00-00 00:00:00')
+                    ? (string) $r['last_import'] : null,
+                'nb_hotspots'    => 0,
+            ];
+        }
+
+        $hotspotsRows = (array) $db->executeS(
+            'SELECT s.`serial`, COUNT(*) AS `nb_hotspots` '
+            . 'FROM `' . _DB_PREFIX_ . 'ms_moto_serial` s '
+            . 'JOIN `' . _DB_PREFIX_ . 'ms_microfiche` mf ON mf.`id_moto` = s.`id_moto` '
+            . 'JOIN `' . _DB_PREFIX_ . 'ms_microfiche_hotspot` h ON h.`id_microfiche` = mf.`id_microfiche` '
+            . "WHERE s.`serial` IN ($serialList) "
+            . 'GROUP BY s.`serial`'
+        );
+        foreach ($hotspotsRows as $r) {
+            $s = (string) $r['serial'];
+            if (isset($stats[$s])) {
+                $stats[$s]['nb_hotspots'] = (int) $r['nb_hotspots'];
+            }
+        }
+
+        return $stats;
     }
 
     /**
@@ -1294,6 +1327,119 @@ HTML;
     }
 
     /**
+     * JS des boutons « Importer » / « Réimporter » de chaque ligne : appel AJAX
+     * à ajaxImportOneMicrofiche(), puis mise à jour de la ligne sur place
+     * (statut, compteurs, date) et du compteur du bouton global. Aucun
+     * rechargement : on reste sur l'onglet « CSV microfiches présents » avec
+     * le filtre saisi, on peut enchaîner les motos.
+     */
+    private function microfichesImportOneScript(): string
+    {
+        return <<<'HTML'
+<script>
+(function () {
+  var table = document.getElementById('ms-microfiches-csv-table');
+  if (!table) { return; }
+
+  function fmt(n) { return (parseInt(n, 10) || 0).toLocaleString('fr-FR'); }
+
+  function setResult(box, text, cls) {
+    box.className = 'js-mf-result help-block' + (cls ? ' ' + cls : '');
+    box.style.display = '';
+    box.textContent = text;
+  }
+
+  // Le bouton global annonce un nombre de fichiers nouveaux : on le tient à
+  // jour quand une ligne « À importer » vient d'être importée à la main.
+  function decrementNewCount() {
+    var btn = document.getElementById('ms-mf-import-new-btn');
+    if (!btn) { return; }
+    var n = Math.max(0, (parseInt(btn.dataset.total, 10) || 0) - 1);
+    btn.dataset.total = String(n);
+    btn.textContent = 'Tout importer ce qui est nouveau (' + n + ')';
+    if (n === 0) { btn.disabled = true; }
+  }
+
+  table.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.js-mf-import-one');
+    if (!btn || btn.disabled) { return; }
+    e.preventDefault();
+
+    var tr  = btn.closest('tr');
+    var box = tr.querySelector('.js-mf-result');
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Import en cours…';
+    setResult(box, '', '');
+    box.style.display = 'none';
+
+    var body = new FormData();
+    body.append('ajaxImportOneMicrofiche', '1');
+    body.append('serial', btn.dataset.serial);
+
+    fetch(window.location.href, {
+      method: 'POST',
+      body: body,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+      credentials: 'same-origin'
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        btn.disabled = false;
+        if (!data.report) {
+          btn.textContent = label;
+          setResult(box, data.message || 'Import impossible.', 'text-danger');
+          return;
+        }
+        if (!data.moto_found) {
+          btn.textContent = label;
+          setResult(box, 'Moto introuvable en base : importer d\'abord le CSV motos correspondant.', 'text-danger');
+          return;
+        }
+
+        var r = data.report;
+        tr.querySelector('.js-mf-nb').textContent = fmt(data.nb_microfiches);
+        tr.querySelector('.js-mf-hot').textContent = fmt(data.nb_hotspots);
+        tr.querySelector('.js-mf-last').textContent = data.last_import || '—';
+        if (data.nb_microfiches > 0) {
+          var status = tr.querySelector('.js-mf-status');
+          status.innerHTML = '';
+          var span = document.createElement('span');
+          span.className = 'label label-success';
+          span.title = 'Importé le ' + (data.last_import || '');
+          span.textContent = '✓ Importé';
+          status.appendChild(span);
+          btn.textContent = 'Réimporter';
+          if (tr.dataset.new === '1') {
+            tr.dataset.new = '0';
+            decrementNewCount();
+          }
+        } else {
+          btn.textContent = label;
+        }
+
+        var text = fmt(r.microfiches_inserted) + ' microfiche(s) ajoutée(s), '
+          + fmt(r.microfiches_updated) + ' mise(s) à jour · '
+          + fmt(r.hotspots_inserted) + ' hotspot(s) ajouté(s), '
+          + fmt(r.hotspots_updated) + ' mis à jour · '
+          + (r.duration_ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' s';
+        if (r.errors > 0) {
+          text += ' · ' + r.errors + ' erreur(s) : ' + (data.error_messages || []).join(' | ');
+        }
+        setResult(box, text, r.errors > 0 ? 'text-warning' : 'text-success');
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = label;
+        setResult(box, 'Erreur réseau ou serveur : relancer l\'import de cette ligne.', 'text-danger');
+      });
+  });
+})();
+</script>
+HTML;
+    }
+
+    /**
      * Un lot de l'import "Tout importer ce qui est nouveau", appelé en AJAX
      * répété par le JS de la page jusqu'à épuisement du backlog. Répond en
      * JSON et quitte — jamais de rendu de page.
@@ -1355,6 +1501,52 @@ HTML;
             'processed'          => $processed,
             'unresolvable_count' => $unresolvableCount,
             'done'               => $remainingBefore - count($processed) <= 0,
+        ]));
+    }
+
+    /**
+     * Import (ou réimport) d'UN fichier, appelé en AJAX par le bouton de sa
+     * ligne. Répond en JSON avec le rapport et les nouvelles statistiques de
+     * la ligne, puis quitte : la page n'est pas rechargée, l'onglet ouvert et
+     * le filtre saisi restent en place.
+     */
+    private function ajaxImportOneMicrofiche(string $importsDir): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+
+        $serial = (string) Tools::getValue('serial');
+        // Même alphabet que les noms acceptés à l'upload : interdit tout
+        // chemin (« ../ ») dans le nom reçu.
+        if (!preg_match('/^[A-Za-z0-9_-]+$/', $serial)) {
+            die(json_encode(['ok' => false, 'serial' => $serial, 'message' => 'Serial invalide.']));
+        }
+        $path = $importsDir . '/' . $serial . '.csv';
+        if (!is_file($path) || !is_readable($path)) {
+            die(json_encode(['ok' => false, 'serial' => $serial, 'message' => 'Fichier introuvable sur le serveur.']));
+        }
+
+        try {
+            $report = (new MicrofichesImporter())->importFile($path, $serial);
+        } catch (Throwable $e) {
+            die(json_encode(['ok' => false, 'serial' => $serial, 'message' => 'Erreur fatale : ' . $e->getMessage()]));
+        }
+
+        $a      = $report->toArray();
+        $stats  = $this->fetchMicroficheStats([$serial]);
+        $row    = $stats[$serial] ?? ['id_moto' => 0, 'nb_microfiches' => 0, 'last_import' => null, 'nb_hotspots' => 0];
+        $errors = array_map(static function ($err) {
+            return '[' . $err['level'] . '] ' . $err['key'] . ' — ' . $err['error'];
+        }, array_slice($report->errors, 0, 5));
+
+        die(json_encode([
+            'ok'             => $report->motoId !== null && $a['errors'] === 0,
+            'serial'         => $serial,
+            'moto_found'     => $report->motoId !== null,
+            'report'         => $a,
+            'error_messages' => $errors,
+            'nb_microfiches' => $row['nb_microfiches'],
+            'nb_hotspots'    => $row['nb_hotspots'],
+            'last_import'    => $row['last_import'],
         ]));
     }
 
@@ -1440,9 +1632,9 @@ HTML;
         // -- Onglet 2 : CSV présents --------------------------------------
         $descPresent = '<p class="alert alert-info" style="margin-top:0">'
             . 'CSV microfiches <strong>présents sur le serveur</strong> (<code>' . $dir . '</code>). '
-            . 'Statut « À importer » = pas encore en base, « ✓ Importé » = déjà traité. '
+            . 'Statut « À importer » = pas encore en base, « ✓ Importé » = déjà traité, « Moto absente » = aucune moto ne porte ce serial (importer d\'abord le CSV motos). '
             . 'Après un upload (CSV ou ZIP), cliquez <strong>« Tout importer ce qui est nouveau »</strong> '
-            . '(traitement par lots, sans time-out) ; ou réimportez un fichier précis via son bouton.</p>';
+            . '(traitement par lots, sans time-out) ; ou importez un fichier précis via son bouton, sans rechargement de la page.</p>';
 
         if ($csvs === []) {
             $tabPresent = $descPresent
@@ -1470,32 +1662,45 @@ HTML;
         $newCount = count($resolvableSerials);
         $unresolvableNewCount = count($newSerials) - $newCount;
 
+        // Fichiers « À importer » dont la moto n'existe pas en base : l'import
+        // échouerait forcément (« Moto introuvable »). On le dit sur la ligne
+        // au lieu de les confondre avec les vrais nouveaux fichiers.
+        $resolvableSet = array_flip(array_map('strval', $resolvableSerials));
+
         $rows = '';
         foreach ($csvs as $serial => $c) {
+            $serial    = (string) $serial;
             $serialEsc = htmlspecialchars($serial);
             $isImported = ($c['nb_microfiches'] ?? 0) > 0;
+            $motoMissing = !$isImported && !isset($resolvableSet[$serial]);
             if ($isImported) {
                 $statusLabel = sprintf(
                     '<span class="label label-success" title="Importé le %s">✓ Importé</span>',
                     htmlspecialchars((string) $c['last_import'])
                 );
                 $lastImport = htmlspecialchars((string) ($c['last_import'] ?? ''));
+            } elseif ($motoMissing) {
+                $statusLabel = '<span class="label label-default" title="Aucune moto ne porte ce serial en base : '
+                    . 'importer d\'abord le CSV motos correspondant.">Moto absente</span>';
+                $lastImport  = '<em class="text-muted">&mdash;</em>';
             } else {
                 $statusLabel = '<span class="label label-warning">À importer</span>';
                 $lastImport  = '<em class="text-muted">&mdash;</em>';
             }
             $rows .= sprintf(
-                '<tr data-serial="%s">'
+                '<tr data-serial="%s" data-new="%d">'
                 . '<td><strong>%s</strong></td>'
-                . '<td>%s</td>'
-                . '<td style="text-align:right">%d</td>'
-                . '<td style="text-align:right">%d</td>'
-                . '<td>%s</td>'
+                . '<td class="js-mf-status">%s</td>'
+                . '<td class="js-mf-nb" style="text-align:right">%d</td>'
+                . '<td class="js-mf-hot" style="text-align:right">%d</td>'
+                . '<td class="js-mf-last">%s</td>'
                 . '<td>%s Ko</td>'
                 . '<td>%s</td>'
-                . '<td><button type="submit" name="submitImportMicrofiches_%s" value="1" class="btn btn-default">%s</button></td>'
+                . '<td><button type="button" class="btn btn-default js-mf-import-one" data-serial="%s"%s>%s</button>'
+                . '<div class="js-mf-result help-block" style="margin:4px 0 0;display:none"></div></td>'
                 . '</tr>',
                 strtolower($serialEsc),
+                (!$isImported && !$motoMissing) ? 1 : 0,
                 $serialEsc,
                 $statusLabel,
                 (int) ($c['nb_microfiches'] ?? 0),
@@ -1504,6 +1709,7 @@ HTML;
                 $c['size_ko'],
                 htmlspecialchars((string) ($c['modified'] ?? '')),
                 $serialEsc,
+                $motoMissing ? ' disabled title="Moto absente de la base : import impossible."' : '',
                 $isImported ? 'Réimporter' : 'Importer'
             );
         }
@@ -1575,7 +1781,8 @@ HTML;
             . 'Traité par petits lots (requêtes répétées) : un gros backlog ne bloque plus le navigateur '
             . 'ni le serveur sur une seule requête sans fin.</em></p>'
             . '</form>'
-            . $this->microfichesImportBatchScript();
+            . $this->microfichesImportBatchScript()
+            . $this->microfichesImportOneScript();
 
         return $this->renderTabbedPanel('Import microfiches', [
             ['label' => 'Téléverser des CSV', 'html' => $tabUpload],
