@@ -17,7 +17,7 @@
   <section id="content" class="ms-contact">
 
     <h1 class="ms-contact__title">{l s='Nous contacter' d='Shop.Theme.Customeraccount'}</h1>
-    <p class="ms-contact__intro">{l s='Une question, un conseil, un suivi de commande ? Notre équipe vous répond du lundi au samedi.' d='Shop.Theme.Customeraccount'}</p>
+    <p class="ms-contact__intro">{l s='Une question, un conseil, un suivi de commande ? Notre équipe vous répond du mardi au samedi.' d='Shop.Theme.Customeraccount'}</p>
 
     <div class="ms-contact__layout">
 
@@ -54,7 +54,8 @@
             </span>
             <span class="ms-contact-info__text">
               <small>{l s='Horaires' d='Shop.Theme.Global'}</small>
-              <strong>{l s='Lun. — Sam.  9h — 18h' d='Shop.Theme.Global'}</strong>
+              <strong>{l s='Mar.-Ven. 9h30-12h30 / 14h30-19h' d='Shop.Theme.Global'}</strong>
+              <strong>{l s='Sam. 9h30-12h30 / 14h30-18h30' d='Shop.Theme.Global'}</strong>
             </span>
           </div>
 
