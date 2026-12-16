@@ -916,3 +916,24 @@ Même chemin de code depuis le back-office (`AjaxImport::submitAddDb`) : **tout 
    - remettre à zéro un job dont `product_end` ne bouge plus.
 
 **Statut** : 🔴 constaté, rien de modifié, en attente de décision.
+
+---
+
+## 🟡 Recherche à facettes — modèle n° 3 « Équipements du motard » complété à la main (SQL), hors back-office
+
+**Tables** : `ps_layered_filter` (modèle n° 3, champ `filters` sérialisé) et `ps_layered_category` (12 catégories : 15, 62, 63, 66, 69, 503 à 507, 512, 526). Rapports : [docs/RAPPORT_filtre_taille.md](docs/RAPPORT_filtre_taille.md) et [docs/RAPPORT_doublons_et_filtre_pointure.md](docs/RAPPORT_doublons_et_filtre_pointure.md).
+
+**Constat (16/12/2026)** : le modèle n° 3 ne contenait aucun filtre d'attribut. Les catégories Équipement du motard n'avaient donc ni « Taille » ni « Pointure » (par exemple #69 et #526).
+
+**Choix** : ajout par SQL de Taille (1), Taille enfant (8) et Pointure (9).
+- Ajout dans le modèle **et** dans les lignes par catégorie, pour qu'un réenregistrement en back-office ne les retire pas.
+- Le module masque un filtre d'attribut sans valeur (vérifié sur #499 et #521) : le modèle commun peut donc porter les trois filtres sans afficher de filtre vide.
+- Sauvegardes et retours arrière dans `backups_db/layered_*` et `var/facettes/`, `var/pointures/` (serveur).
+
+**Dette** :
+- Le modèle a été modifié sans passer par le back-office.
+- Sur #512 et #69, la ligne Pointure est placée avant Taille et Taille enfant (elle a été ajoutée plus tôt). Un réenregistrement du modèle les remettra dans l'ordre du modèle ; c'est sans conséquence.
+- Toute nouvelle catégorie de vêtements ou de chaussures doit être rattachée à un modèle qui contient ces groupes.
+- L'ordre des valeurs dans les filtres dépend de `ps_attribute.position` : voir [docs/CONSTAT_ordre_tailles.md](docs/CONSTAT_ordre_tailles.md).
+
+**Statut** : 🟡 fait en préprod. **À reproduire en production** lors de la mise en ligne : même requête, ou réglage du modèle en back-office.
