@@ -22,8 +22,8 @@
  * les associations à Accueil par celles du fichier (id_category\tid_product\tposition, relevé du dump
  * d'avant import), positions comprises — c'est ce qui pilote le bloc « produits phares ».
  *
- * --kits=<id> : seule catégorie associée posée = cette racine (si la colonne 48 la mentionne) ;
- *               les autres chemins de la colonne 48 sont ignorés ; ses sous-catégories sont protégées.
+ * --kits=<id> : les chemins de la colonne 48 passant par cette racine sont remplacés par la racine
+ *               seule ; ses sous-catégories ne sont jamais posées.
  * --map="chemin=id;…" : correspondance imposée pour la catégorie principale.
  * Options : --refs=a,b (limiter à quelques références) · --apply · --report=<fichier>
  * Sauvegarde des lignes category_product et des catégories par défaut touchées : var/assign_categories/.
@@ -113,10 +113,10 @@ foreach ($exclude as $root) {
     }
 }
 $norm = static fn ($s) => mb_strtolower(trim(html_entity_decode(html_entity_decode((string) $s, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8')));
-// --kits=945 (décision COPROJ 03/09) : la SEULE catégorie associée posée est la racine Kits, si la
-// colonne « Catégories associées » la mentionne ; les autres chemins de cette colonne sont ignorés.
-// Les sous-catégories de la racine Kits ne sont jamais posées et leurs liens existants sont conservés
-// (leur désactivation / rattachement à la racine est une étape séparée, validée à part).
+// --kits=945 (décision COPROJ 03/09) : tout chemin de la colonne « Catégories associées » qui passe
+// par la racine Kits (« …/Kits de pièces d'origine/<famille> ») est remplacé par la racine seule.
+// Les autres chemins de la colonne sont posés normalement, par id existant (jamais de création).
+// Les sous-catégories de la racine Kits ne sont jamais posées.
 $kitsId = (int) $opt('kits', 0);
 $kitsName = $kitsId ? $norm($db->getValue("SELECT name FROM {$p}category_lang WHERE id_category = $kitsId AND id_lang = 1")) : '';
 if ($kitsId) {
@@ -160,6 +160,7 @@ $resolve = static function ($path) use ($children, $byName, $norm, $HOME) {
 };
 $only = array_filter(explode(',', (string) $opt('refs', '')));
 $plan = [];
+$unresAssoc = [];
 $unresolved = [];
 $missing = [];
 foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
@@ -179,15 +180,15 @@ foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
     }
     $target = [$mainId => true];
     foreach (array_filter(array_map('trim', explode(',', $assoc))) as $a) {
-        if ($kitsId) {
-            if (strpos($norm($a), $kitsName) !== false) {
-                $target[$kitsId] = true;
-            }
+        if ($kitsId && strpos($norm($a), $kitsName) !== false) {
+            $target[$kitsId] = true; // « …/Kits de pièces d'origine/<famille> » → racine Kits seule
             continue;
         }
         $aid = $resolve($a);
         if ($aid) {
             $target[$aid] = true;
+        } else {
+            $unresAssoc[$a] = ($unresAssoc[$a] ?? 0) + 1; // jamais créée : listée dans le rapport
         }
     }
     $cur = array_map('intval', array_column($db->executeS("SELECT id_category FROM {$p}category_product WHERE id_product = $pid") ?: [], 'id_category'));
@@ -222,7 +223,9 @@ foreach (array_slice($plan, 0, 15) as $x) {
 $report = $opt('report', $bakDir . "/rapport_$stamp.tsv");
 file_put_contents($report, "type\tréférence\tchemin\n"
     . implode('', array_map(static fn ($u) => "chemin introuvable\t{$u[0]}\t{$u[1]}\n", $unresolved))
-    . implode('', array_map(static fn ($r) => "référence absente\t$r\t\n", $missing)));
+    . implode('', array_map(static fn ($r) => "référence absente\t$r\t\n", $missing))
+    . implode('', array_map(static fn ($k, $n) => "catégorie associée introuvable ($n produits)\t\t$k\n", array_keys($unresAssoc), $unresAssoc)));
+echo 'Catégories associées introuvables (non créées) : ' . count($unresAssoc) . ' chemin(s), ' . array_sum($unresAssoc) . " lien(s)\n";
 echo "Rapport : $report\n";
 if (!$apply || !$plan) {
     echo $apply ? "Rien à écrire.\n" : "Simulation. --apply pour écrire.\n";
