@@ -831,6 +831,8 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 
 **Statut** : 🟠 script prêt et testé en simulation ; cron horaire d'import toujours désactivé.
 
+> **Mise à jour du 16/12/2026.** Ce statut est périmé : le cron horaire (`import_dispatch.php`) et les crons de la garde sont **actifs**. **La garde est pourtant inopérante**, et le job HQV est figé et rejoué chaque heure. Voir l'entrée 🔴 « job HQV figé » plus bas.
+
 
 ---
 
@@ -875,3 +877,42 @@ Même chemin de code depuis le back-office (`AjaxImport::submitAddDb`) : **tout 
 **Dette** : un import lancé depuis le BO reste cassé pour les créations. Fix propre à demander au développeur du module (lire `Insert_ID()` juste après l'`INSERT` produit, ou journaliser hors de la connexion courante). Purger `ps_baimporter_logs` (≈ 2,9 M lignes).
 
 **Statut** : 🔴 contourné en CLI uniquement ; BO non corrigé.
+
+---
+
+## 🔴 ba_importer — job HQV figé depuis le 01/12, rejoué chaque heure en forçant `active = 1` ; `import_guard` inopérant
+
+**Fichiers** :
+- `modules/ba_importer/classes/autoimport.php` l. 38 et `controllers/front/autoimport.php` : module tiers, **serveur uniquement** ;
+- [scripts/cli/import_guard.php](scripts/cli/import_guard.php) l. 161 et 216 ;
+- [scripts/cli/import_dispatch.php](scripts/cli/import_dispatch.php) ;
+- crontab du serveur.
+
+**Constat (16/12/2026, lecture seule)** :
+- **Le scheduler du module est figé depuis le 01/12.** `baautoimpor_is_run = 1` depuis le 01/12 à 04:00 ; `baautoimpor_id_queue = 11,14,15` ; `baautoimpor_product_end = 57502`. Les profils 11, 14 et 15 sont à `imported = 0` et `status_imported = 1`. La remise à zéro automatique du module ne vise que `status_imported = 2`, elle ne se déclenche donc jamais.
+- **Le job est rejoué toutes les heures, pas seulement à 1 h.** `funcAutoImport()` reprend un job dès que `product_end` n'est pas vide, même si `is_run` vaut 1. Le cron horaire `import_dispatch.php` rejoue donc **chaque heure** le même lot du profil 11 (HQV, mode `Range`) : les 6 produits #141338 à #141343. Cela représente 2 184 lignes de journal par jour depuis le 02/12.
+- **Le module force `active = 1` et `visibility = both`** sur ces 6 produits à chaque passage, même si ces champs ne sont pas mappés (voir l'entrée « écrase `active` et `visibility` » plus haut).
+  - *Mesuré le 16/12* : les 4 corrections de visibilité de l'import v14b (8A0072334, 8A0074181, 8A0079067, 8A0086919 → « recherche seule ») ont été **annulées par le passage de 23 h**.
+- **KTM (14) et GasGas (15) ne tournent plus depuis le 30/11**, puisqu'ils attendent derrière le job 11 dans la file. Le job HQV ne relit pas non plus son fichier en entier.
+- **`import_guard` est inopérant.**
+  - `snapshot` refuse de photographier tant que `is_run = 1` (« Un import est en cours (ou figé) »). Il refuse donc toutes les nuits depuis le 01/12.
+  - `restore` refuse une photographie de plus de quelques heures (« trop ancienne »).
+  - Résultat : aucune protection depuis le 01/12. Le mode `watch` signale bien le blocage, mais seulement par e-mail.
+
+**Risque** :
+- Tant que le job est figé, seuls les 6 produits rejoués sont écrasés.
+- **Dès qu'il repartira** (remise à zéro manuelle ou correctif du développeur), le job HQV relira le fichier 0140. Il réactivera alors tout produit désactivé présent dans le fichier : par exemple **14 des 18 simples désactivés avec redirection 301 le 16/12**, et les simples 32210X/32220X. La garde n'est pas là pour l'annuler.
+
+**Fix proposé** (dans l'ordre) :
+1. **Avant tout redémarrage du scheduler** :
+   - prendre une photographie avec `import_guard.php snapshot --force` ;
+   - **ou** retirer du fichier constructeur, ou des produits ciblés, les références désactivées volontairement.
+2. **Débloquer le scheduler** : remettre `baautoimpor_is_run = 0` et vider `baautoimpor_product_end` / `baautoimpor_id_queue`, une fois la ligne mal formée du fichier HQV (vers la ligne 57 500) écartée. **Décision d'Alex, non faite.**
+3. **`import_guard`** :
+   - photographier quand même si le blocage dure depuis plus de 24 h, en signalant le cas ;
+   - à défaut, exclure explicitement de toute réactivation les produits `redirect_type = 301-product`.
+4. **Côté développeur du module** :
+   - ne pas écrire `active` ni `visibility` quand ces champs ne sont pas mappés ;
+   - remettre à zéro un job dont `product_end` ne bouge plus.
+
+**Statut** : 🔴 constaté, rien de modifié, en attente de décision.
