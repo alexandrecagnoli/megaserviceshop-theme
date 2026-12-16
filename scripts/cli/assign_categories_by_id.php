@@ -22,6 +22,9 @@
  * les associations à Accueil par celles du fichier (id_category\tid_product\tposition, relevé du dump
  * d'avant import), positions comprises — c'est ce qui pilote le bloc « produits phares ».
  *
+ * --kits=<id> : seule catégorie associée posée = cette racine (si la colonne 48 la mentionne) ;
+ *               les autres chemins de la colonne 48 sont ignorés ; ses sous-catégories sont protégées.
+ * --map="chemin=id;…" : correspondance imposée pour la catégorie principale.
  * Options : --refs=a,b (limiter à quelques références) · --apply · --report=<fichier>
  * Sauvegarde des lignes category_product et des catégories par défaut touchées : var/assign_categories/.
  *
@@ -110,6 +113,25 @@ foreach ($exclude as $root) {
     }
 }
 $norm = static fn ($s) => mb_strtolower(trim(html_entity_decode(html_entity_decode((string) $s, ENT_QUOTES, 'UTF-8'), ENT_QUOTES, 'UTF-8')));
+// --kits=945 (décision COPROJ 03/09) : la SEULE catégorie associée posée est la racine Kits, si la
+// colonne « Catégories associées » la mentionne ; les autres chemins de cette colonne sont ignorés.
+// Les sous-catégories de la racine Kits ne sont jamais posées et leurs liens existants sont conservés
+// (leur désactivation / rattachement à la racine est une étape séparée, validée à part).
+$kitsId = (int) $opt('kits', 0);
+$kitsName = $kitsId ? $norm($db->getValue("SELECT name FROM {$p}category_lang WHERE id_category = $kitsId AND id_lang = 1")) : '';
+if ($kitsId) {
+    $b = $db->getRow("SELECT nleft, nright FROM {$p}category WHERE id_category = $kitsId");
+    foreach ($db->executeS("SELECT id_category FROM {$p}category WHERE nleft > {$b['nleft']} AND nright < {$b['nright']}") as $r) {
+        $excluded[(int) $r['id_category']] = true;
+    }
+}
+// --map="chemin=id;chemin=id" : correspondances imposées pour la catégorie principale
+// (ex. « Outils spéciaux KTM/Panels & Accessories=975 »).
+$map = [];
+foreach (array_filter(explode(';', (string) $opt('map', ''))) as $pair) {
+    [$k, $v] = array_pad(explode('=', $pair, 2), 2, '');
+    $map[$norm($k)] = (int) $v;
+}
 $children = [];
 $byName = [];
 foreach ($db->executeS("SELECT c.id_category, c.id_parent, cl.name FROM {$p}category c
@@ -150,13 +172,19 @@ foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
         $missing[] = $ref;
         continue;
     }
-    $mainId = $resolve($main);
+    $mainId = $map[$norm($main)] ?? $resolve($main);
     if (!$mainId) {
         $unresolved[] = [$ref, $main];
         continue;
     }
     $target = [$mainId => true];
     foreach (array_filter(array_map('trim', explode(',', $assoc))) as $a) {
+        if ($kitsId) {
+            if (strpos($norm($a), $kitsName) !== false) {
+                $target[$kitsId] = true;
+            }
+            continue;
+        }
         $aid = $resolve($a);
         if ($aid) {
             $target[$aid] = true;
@@ -172,6 +200,22 @@ foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $l) {
 }
 printf("Mode : %s · produits à modifier : %d · chemin principal introuvable : %d · référence absente : %d\n",
     $apply ? 'APPLICATION' : 'simulation', count($plan), count($unresolved), count($missing));
+$sumDel = [];
+$sumAdd = [];
+foreach ($plan as $x) {
+    foreach ($x['del'] as $c) {
+        $sumDel[$c] = ($sumDel[$c] ?? 0) + 1;
+    }
+    foreach ($x['add'] as $c) {
+        $sumAdd[$c] = ($sumAdd[$c] ?? 0) + 1;
+    }
+}
+arsort($sumDel);
+arsort($sumAdd);
+$lbl = static fn ($c) => "#$c " . $db->getValue("SELECT name FROM {$p}category_lang WHERE id_category = $c AND id_lang = 1");
+echo 'Liens retirés par catégorie : ' . implode(' · ', array_map(static fn ($c, $n) => $lbl($c) . " ($n)", array_keys($sumDel), $sumDel)) . "\n";
+echo 'Liens ajoutés par catégorie : ' . implode(' · ', array_map(static fn ($c, $n) => $lbl($c) . " ($n)", array_keys($sumAdd), $sumAdd)) . "\n";
+echo 'Catégorie par défaut modifiée : ' . count(array_filter($plan, static fn ($x) => $x['def'] !== $x['mainId'])) . " produit(s)\n";
 foreach (array_slice($plan, 0, 15) as $x) {
     printf("  %-16s #%-6d défaut %d→%d · retirer [%s] · ajouter [%s]\n", $x['ref'], $x['pid'], $x['def'], $x['mainId'], implode(',', $x['del']), implode(',', $x['add']));
 }
