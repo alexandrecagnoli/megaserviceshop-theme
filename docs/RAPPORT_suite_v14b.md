@@ -123,6 +123,8 @@ cd /var/www/vhosts/nuttyguru.com/megaserviceshop.nuttyguru.com
 
 Détail complet dans `annexes_v14b/sim0412_*.tsv` et `~/Downloads/MSS_fusion_v14/simulation_0412/`.
 
+> *Précision du 16/12 à 23 h 30 ([RAPPORT_wholesale_v14b.md](RAPPORT_wholesale_v14b.md)) : cet état n'est **pas** dû aux imports v13 ni v14b, qui n'ont modifié aucun `wholesale_price`. `wholesale_price` contient le SalesPrice constructeur depuis une écriture survenue entre le 03/09 et le 04/12.*
+>
 > ⚠️ **Prix d'achat — à arbitrer avant toute application.**
 > - `wholesale_price` contient le **prix de vente** pour 46 780 produits sur 47 959.
 > - `product_supplier` est vide sur toute la base.
