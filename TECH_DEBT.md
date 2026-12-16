@@ -857,3 +857,21 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 **Dette** : 164 microfiches sont restées sur des lignes historiques désactivées (4 motos) ; 5 motos actives sans image (`$M-250SXFFE2026`, `$M-450SXFFE2026`, `$M-RC390R2020`, `$M-FS4502027`, plus la mini 2008 traitée a posteriori) ; ~21 images détourées automatiquement avec défauts (6 anciennes photos non détourées, 15 avec taches blanches sous la moto) ; détourage par seuil de blanc, pas d'outil dédié.
 
 **Statut** : 🟠 en base et vérifié ; photos à compléter, source à corriger.
+
+---
+
+## 🔴 ba_importer — la création de produit écrit sous un faux id (journal en base + `Insert_ID()`)
+
+**Fichiers** : `modules/ba_importer/ba_importer.php` (`logImport()`, l. 2073 — **serveur uniquement**, module absent du dépôt) · `modules/ba_importer/classes/ajaximport.php` (l. 2158) · contournement : [scripts/cli/run_ba_import.php](scripts/cli/run_ba_import.php) (sous-classe `AjaxImportCli`).
+
+**Constat (16/12/2026, import catalogue v13 en préprod)** : `logImport()` n'écrit plus dans un fichier (ligne `file_put_contents` commentée) mais **insère dans `ps_baimporter_logs`** à chaque étape (~2,9 M lignes). À la création d'un produit, le module lit ensuite `$db->Insert_ID()` et récupère **l'id du journal** (≈ 2,9 M), pas celui du produit. Tout le reste de la création (`product_shop`, `product_lang`, `category_product`, `stock_available`, déclinaisons, caractéristiques) part sous ce faux id : le produit n'existe qu'à moitié (ligne `ps_product` seule, invisible en BO et en front). Le produit n'étant pas retrouvé au passage suivant (la recherche par référence joint `product_shop`), un parent variable est recréé **à chaque ligne de déclinaison**.
+
+Même chemin de code depuis le back-office (`AjaxImport::submitAddDb`) : **tout import ba_importer qui crée des produits est concerné**, pas seulement le pilotage CLI. Les mises à jour de produits existants ne sont pas touchées. Les jobs nocturnes 11/14/15 (`new_items = Ignore`) ne créent rien.
+
+**Dégâts du 16/12** : 67 produits à moitié créés (#143467–#143533 : 49 simples, `A624129910XX` ×4, `A626129910XX` ×4, `SMARTPHONEHÜLLE` ×10) et leurs lignes sous faux id (2 462 530 → 2 918 594). Inventaire : `~/Downloads/MSS_fusion_v13/v3/orphelins_*.tsv` (poste d'Alex). Nettoyage ciblé en attente de feu vert.
+
+**Contournement** : `run_ba_import.php` instancie `AjaxImportCli extends AjaxImport` dont `logImport()` ne fait rien → `Insert_ID()` renvoie bien l'id du produit. Vérifié par un lot en transaction annulée (`--rollback --diag=<réf>`) : produit créé avec `product_shop`, `product_lang`, `stock_available`. **Aucun patch du module.**
+
+**Dette** : un import lancé depuis le BO reste cassé pour les créations. Fix propre à demander au développeur du module (lire `Insert_ID()` juste après l'`INSERT` produit, ou journaliser hors de la connexion courante). Purger `ps_baimporter_logs` (≈ 2,9 M lignes).
+
+**Statut** : 🔴 contourné en CLI uniquement ; BO non corrigé.
