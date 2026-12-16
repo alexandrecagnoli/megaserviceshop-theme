@@ -36,6 +36,8 @@
  *              elles exigent donc `--apply`.
  *
  * Options : --apply  --max=N  --stall-min=N  --repair  --resume  --force  --quiet
+ *           --only=active (restore : ne rétablit QUE `active`, garde la visibilité — pour un import
+ *           manuel dont le fichier porte lui-même la colonne Visibilité, ex. catalogue complet)
  *           (--quiet : `watch` n'écrit rien tant que tout va bien — pour que cron n'envoie
  *           un e-mail (MAILTO) qu'en cas d'anomalie)
  *           --snapshot-file=CHEMIN (tests)  --ts=UNIX (tests : date de la photographie)
@@ -226,6 +228,15 @@ if ($cmd === 'restore') {
     // date_upd est stocké à l'heure de PrestaShop (Paris) : on compare en chaînes, dans le même fuseau.
     $tsStr = date('Y-m-d H:i:s', $ts);
     $cur = currentState($db, $p, $idShop);
+    $only = (string) $opt('only', '');
+    if ($only !== '' && $only !== 'active') {
+        say('✗ --only accepte uniquement « active ».');
+        exit(1);
+    }
+    $onlyActive = $only === 'active';
+    if ($onlyActive) {
+        say('Mode --only=active : seul le flag `active` est restauré, la visibilité n\'est pas touchée.');
+    }
     $act = ['a' => [], 'sa' => []];   // flags à remettre à 0
     $vis = ['v' => [], 'sv' => []];   // [valeur => ids]
     $touched = [];
@@ -245,6 +256,9 @@ if ($cmd === 'restore') {
             }
         }
         foreach (['v', 'sv'] as $k) {
+            if ($onlyActive) {
+                break; // --only=active : la visibilité vient du fichier importé, on la garde
+            }
             if ($s[$k] !== 'both' && $r[$k] === 'both') {
                 $vis[$k][$s[$k]][] = $id;
                 $touched[$id] = true;
