@@ -56,9 +56,9 @@
           var pct = Math.round((r.progress || 0) * 100);
           bar.style.width = pct + '%';
           bar.textContent = pct + ' %';
-          msg.textContent = (r.lines || 0).toLocaleString('fr-FR') + ' lignes lues' + (r.done ? ', simulation…' : '…');
+          msg.textContent = (r.lines || 0).toLocaleString('fr-FR') + ' lignes lues' + (r.done ? '. Simulation en cours (jusqu\'à une minute)…' : '…');
           if (r.done) {
-            window.location = lotUrl(idLot);
+            simulate();
           } else {
             step();
           }
@@ -74,6 +74,32 @@
           }
         });
     };
+    // Simulation : si la requête est coupée (proxy), le serveur termine quand
+    // même ; on attend que le lot quitte l'état « chargement ».
+    var waitSimulated = function () {
+      post('status', { id_lot: idLot })
+        .then(function (r) {
+          if (r.status === 'loading') {
+            setTimeout(waitSimulated, 4000);
+          } else {
+            window.location = lotUrl(idLot);
+          }
+        })
+        .catch(function () { setTimeout(waitSimulated, 6000); });
+    };
+    var simulate = function () {
+      post('simulate', { id_lot: idLot })
+        .then(function (r) {
+          if (!r.ok) {
+            msg.className = 'alert alert-danger';
+            msg.textContent = r.error || 'Erreur de simulation.';
+            return;
+          }
+          window.location = lotUrl(idLot);
+        })
+        .catch(function () { setTimeout(waitSimulated, 4000); });
+    };
+
     step();
   }
 

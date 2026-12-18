@@ -501,11 +501,15 @@ class Megaservice_mountability extends Module
                     $r = $svc->loadChunk($idLot);
                     $resp = ['ok' => $r['error'] === '', 'error' => $r['error'], 'done' => $r['done'],
                              'progress' => $r['progress'], 'lines' => $r['lines']];
-                    if ($r['done'] && $r['error'] === '') {
-                        $sim = $svc->simulate($idLot);
-                        $resp['error'] = isset($sim['error']) ? $sim['error'] : '';
-                        $resp['ok']    = $resp['error'] === '';
-                    }
+                    break;
+
+                case 'simulate':
+                    // ~30 s pour un fichier KTM complet : on termine même si la
+                    // connexion est coupée, la page suit ensuite le statut.
+                    ignore_user_abort(true);
+                    @set_time_limit(0);
+                    $sim  = $svc->simulate($idLot);
+                    $resp = ['ok' => empty($sim['error']), 'error' => isset($sim['error']) ? $sim['error'] : ''];
                     break;
 
                 case 'apply':
