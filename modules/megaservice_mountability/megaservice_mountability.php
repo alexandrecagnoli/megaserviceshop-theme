@@ -336,7 +336,7 @@ class Megaservice_mountability extends Module
                 self::MOUNTABILITY_ROOT_CATEGORIES,
                 (int) $this->context->language->id
             );
-        } catch (Exception $e) {
+        } catch (\Throwable $e) {
             return; // jamais bloquer la fiche produit pour un onglet d'information
         }
 
@@ -349,6 +349,7 @@ class Megaservice_mountability extends Module
         $tab = $builder->get('ms_mountability');
         $tab->add('ms_overview', \PrestaShopBundle\Form\Admin\Type\CustomContentType::class, [
             'mapped'   => false,
+            'label'    => false,
             'template' => '@Modules/megaservice_mountability/views/templates/admin/product_overview.html.twig',
             'data'     => ['ms' => $summary],
         ]);
@@ -363,6 +364,7 @@ class Megaservice_mountability extends Module
         }
         $tab->add('ms_list', \PrestaShopBundle\Form\Admin\Type\CustomContentType::class, [
             'mapped'   => false,
+            'label'    => false,
             'template' => '@Modules/megaservice_mountability/views/templates/admin/product_motos.html.twig',
             'data'     => [
                 'ms'      => $summary,
@@ -380,7 +382,13 @@ class Megaservice_mountability extends Module
         if (!$idProduct || !is_array($data) || !array_key_exists('ms_universal', $data) || $data['ms_universal'] === null) {
             return;
         }
-        $change = MsMountabilityProductAdmin::setUniversal($idProduct, (bool) $data['ms_universal']);
+        try {
+            $change = MsMountabilityProductAdmin::setUniversal($idProduct, (bool) $data['ms_universal']);
+        } catch (\Throwable $e) {
+            // ne jamais bloquer l'enregistrement du produit ; l'erreur est tracée
+            PrestaShopLogger::addLog('Montabilité : case « toutes les motos » non enregistrée pour #' . $idProduct . ' : ' . $e->getMessage(), 3, null, 'Product', $idProduct, true);
+            return;
+        }
         if ($change !== '') {
             PrestaShopLogger::addLog(
                 'Montabilité : produit #' . $idProduct . ' — liste « toutes les motos » : ' . $change,
