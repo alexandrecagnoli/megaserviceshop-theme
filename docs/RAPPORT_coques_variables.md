@@ -107,3 +107,27 @@ Dans chaque famille, les simples portaient la même photo : empreinte de fichier
 La partie base a d'abord été simulée dans une transaction annulée : 7 images, une couverture par parent, 0 image après le ROLLBACK.
 
 **Vérifié sur le site** : les 3 fiches affichent leurs photos (HTTP 200, image/jpeg). La déclinaison iPhone XR affiche ses 3 photos propres, et les 3 cartes de #770 ont leur vignette.
+
+## Coques compatibles avec toutes les motos (18/12/2026)
+
+**Décision d'Alex** : les coques sont compatibles avec **toutes** les motos.
+
+**Avant** : le module ne connaissait pas les produits universels. Avec le filtre moto, les coques n'apparaissaient que pour 739 des 2 326 motos actives (1 220 pour SMARTPHONEHÜLLE), et aucune moto GASGAS n'en avait.
+
+**Choix : option 2, dans le code** (commit 08188c8, déployé par la CI, run en succès).
+- **Liste de références** universelles, saisie dans l'écran du module en back-office (« Produits compatibles avec toutes les motos », clé `MS_MOUNTABILITY_UNIVERSAL_REFS`). Elle est résolue à l'exécution en id produit, par la référence du produit ou d'une déclinaison.
+- **Filtre moto** : `MsMountability::getCompatibleProducts()` ajoute ces produits pour toute moto, ce qui vaut pour la catégorie, les facettes et la pastille « compatible » de la fiche.
+- **Fiche produit** : le bloc affiche « Compatible avec — Toutes les motos. » à la place de la liste.
+- **Pourquoi pas des lignes « toutes motos » en base** : l'import des compatibilités recharge par marque (`DELETE WHERE marque = X`) et les aurait effacées. La fiche aurait aussi listé environ 2 500 motos.
+
+**Configuration en préprod** : A624129910XX, A626129910XX et SMARTPHONEHÜLLE, résolues en #143539, #143537 et #143540. Retour arrière : `var/coques_variables/retour_arriere_universels_*.sql` (suppression de la clé).
+
+**Vérifié** :
+- un test sur les données réelles a été fait avant le push, avec une configuration en mémoire seulement ;
+- après déploiement, #770 filtrée sur une moto HQV (EE 2.12 2027), une GASGAS (MC-E 2.12 2027) et une KTM (1390 Super Duke R Evo 2027) affiche les 3 coques ;
+- les fiches #143539 et #143540 affichent « Toutes les motos. » ;
+- un produit non universel (#143538) garde sa liste de 252 lignes.
+
+**Conséquence** : les compatibilités propres aux références de coques, dont celles de l'iPhone XR, n'ont plus d'effet. Elles sont laissées en base.
+
+**À reproduire en production** : saisir les 3 références dans l'écran du module. D'autres accessoires universels de #770 (manchons, adaptateurs…) peuvent y être ajoutés sur décision.
