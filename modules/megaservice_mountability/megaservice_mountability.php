@@ -24,6 +24,7 @@ require_once __DIR__ . '/classes/MountabilityImporter.php';
 require_once __DIR__ . '/classes/MsMountabilityCsv.php';
 require_once __DIR__ . '/classes/MsMountabilitySchema.php';
 require_once __DIR__ . '/classes/MsMountabilityLots.php';
+require_once __DIR__ . '/classes/MsMountabilityProductAdmin.php';
 
 class Megaservice_mountability extends Module
 {
@@ -31,7 +32,7 @@ class Megaservice_mountability extends Module
     {
         $this->name          = 'megaservice_mountability';
         $this->tab           = 'administration';
-        $this->version       = '1.1.0';
+        $this->version       = '1.2.0';
         $this->author        = 'Megaservice';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
@@ -50,8 +51,12 @@ class Megaservice_mountability extends Module
             && $this->ensureCatalogIndexes()
             && $this->registerHook('displayFooterProduct')
             && $this->registerHook('actionFrontControllerSetMedia')
-            && $this->registerHook('actionFacetedSearchFilters');
+            && $this->registerHook('actionFacetedSearchFilters')
+            && $this->registerHook(self::PRODUCT_ADMIN_HOOKS);
     }
+
+    /** Onglet « Montabilité » de la fiche produit (nouvelle fiche PrestaShop 8). */
+    const PRODUCT_ADMIN_HOOKS = ['actionProductFormBuilderModifier', 'actionAfterUpdateProductFormHandler'];
 
     /**
      * On NE supprime PAS la table à la désinstallation : un import complet peut
@@ -311,6 +316,80 @@ class Megaservice_mountability extends Module
 
 
     // ─────────────────────────────────────────────────────────────────────────
+    // Back-office : onglet « Montabilité » de la fiche produit (v1.2.0)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Ajoute l'onglet au formulaire produit. Tout enfant de la racine du
+     * formulaire devient un onglet (NavigationTabType). Lecture seule, sauf la
+     * case « toutes les motos » (liste universelle, jamais touchée par un import).
+     */
+    public function hookActionProductFormBuilderModifier(array $params)
+    {
+        $idProduct = isset($params['id']) ? (int) $params['id'] : 0;
+        if (!$idProduct || empty($params['form_builder'])) {
+            return;
+        }
+        try {
+            $summary = MsMountabilityProductAdmin::summary(
+                $idProduct,
+                self::MOUNTABILITY_ROOT_CATEGORIES,
+                (int) $this->context->language->id
+            );
+        } catch (Exception $e) {
+            return; // jamais bloquer la fiche produit pour un onglet d'information
+        }
+
+        /** @var \Symfony\Component\Form\FormBuilderInterface $builder */
+        $builder = $params['form_builder'];
+        $builder->add('ms_mountability', \Symfony\Component\Form\Extension\Core\Type\FormType::class, [
+            'label'    => 'Montabilité',
+            'required' => false,
+        ]);
+        $tab = $builder->get('ms_mountability');
+        $tab->add('ms_overview', \PrestaShopBundle\Form\Admin\Type\CustomContentType::class, [
+            'mapped'   => false,
+            'template' => '@Modules/megaservice_mountability/views/templates/admin/product_overview.html.twig',
+            'data'     => ['ms' => $summary],
+        ]);
+        if ($summary['in_scope'] || $summary['is_universal']) {
+            $tab->add('ms_universal', \PrestaShopBundle\Form\Admin\Type\SwitchType::class, [
+                'label'    => 'Compatible avec toutes les motos',
+                'required' => false,
+                'data'     => $summary['is_universal'],
+                'disabled' => !$summary['has_reference'],
+                'help'     => 'Pour les accessoires qui montent sur toutes les motos (coques smartphone…). Enregistré dans la liste « Produits compatibles avec toutes les motos » du module, jamais modifiée par un import. Décocher retire de la liste le produit et ses déclinaisons.',
+            ]);
+        }
+        $tab->add('ms_list', \PrestaShopBundle\Form\Admin\Type\CustomContentType::class, [
+            'mapped'   => false,
+            'template' => '@Modules/megaservice_mountability/views/templates/admin/product_motos.html.twig',
+            'data'     => [
+                'ms'      => $summary,
+                'ms_url'  => $this->baseUrl(),
+                'ms_csrf' => $this->csrf(),
+            ],
+        ]);
+    }
+
+    /** Enregistre la case « toutes les motos » (seulement si elle a changé). */
+    public function hookActionAfterUpdateProductFormHandler(array $params)
+    {
+        $idProduct = isset($params['id']) ? (int) $params['id'] : 0;
+        $data      = isset($params['form_data']['ms_mountability']) ? $params['form_data']['ms_mountability'] : null;
+        if (!$idProduct || !is_array($data) || !array_key_exists('ms_universal', $data) || $data['ms_universal'] === null) {
+            return;
+        }
+        $change = MsMountabilityProductAdmin::setUniversal($idProduct, (bool) $data['ms_universal']);
+        if ($change !== '') {
+            PrestaShopLogger::addLog(
+                'Montabilité : produit #' . $idProduct . ' — liste « toutes les motos » : ' . $change,
+                1, null, 'Product', $idProduct, true, (int) $this->context->employee->id
+            );
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // Back-office : import par lots (v1.1.0)
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -340,7 +419,7 @@ class Megaservice_mountability extends Module
         // (cf. bug d'index 1089), ou tourner avant l'ajout d'un hook. Un simple
         // passage sur cet écran raccroche les hooks manquants, sans réinstaller.
         $healed = [];
-        foreach (['displayFooterProduct', 'actionFrontControllerSetMedia', 'actionFacetedSearchFilters'] as $h) {
+        foreach (array_merge(['displayFooterProduct', 'actionFrontControllerSetMedia', 'actionFacetedSearchFilters'], self::PRODUCT_ADMIN_HOOKS) as $h) {
             if (!$this->isRegisteredInHook($h)) {
                 $this->registerHook($h);
                 $healed[] = $h;
@@ -535,6 +614,11 @@ class Megaservice_mountability extends Module
                     @set_time_limit(0);
                     $r = $svc->apply($idLot);
                     $resp = ['ok' => $r['ok'], 'error' => $r['error'], 'seconds' => $r['seconds']];
+                    break;
+
+                case 'product_motos':
+                    $motos = MsMountabilityProductAdmin::motos((int) Tools::getValue('id_product'));
+                    $resp  = ['ok' => true, 'error' => '', 'motos' => $motos];
                     break;
 
                 case 'status':
