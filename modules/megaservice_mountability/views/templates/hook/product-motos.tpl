@@ -7,6 +7,10 @@
 <section class="ms-mount ms-container">
   <h2 class="ms-mount__title">{l s='Compatible avec' mod='megaservice_mountability'}</h2>
 
+  {if $ms_mount_universal}
+  <p class="ms-mount__all">{l s='Toutes les motos.' mod='megaservice_mountability'}</p>
+  {else}
+
   <div class="ms-mount__search">
     <div class="ms-mount__search-field">
       <input type="text"
@@ -30,4 +34,5 @@
     {/foreach}
     <p class="ms-mount__empty js-ms-mount-empty" hidden>{l s='Aucune moto ne correspond à votre recherche.' mod='megaservice_mountability'}</p>
   </div>
+  {/if}
 </section>

@@ -162,14 +162,27 @@ class Megaservice_mountability extends Module
             return '';
         }
 
+        $idProduct = 0;
+        if (isset($params['product']['id_product'])) {
+            $idProduct = (int) $params['product']['id_product'];
+        } elseif (isset($params['product']) && is_object($params['product'])) {
+            $idProduct = (int) $params['product']->id;
+        }
+        if ($idProduct && MsMountability::isUniversalProduct($idProduct)) {
+            $this->smarty->assign(['ms_mount_universal' => true, 'ms_mount_groups' => [], 'ms_mount_count' => 0]);
+
+            return $this->display(__FILE__, 'views/templates/hook/product-motos.tpl');
+        }
+
         $groups = MsMountability::getCompatibleMotosGrouped($reference);
         if (empty($groups)) {
             return ''; // masqué si aucune moto résolue
         }
 
         $this->smarty->assign([
-            'ms_mount_groups' => $groups,
-            'ms_mount_count'  => count($groups),
+            'ms_mount_universal' => false,
+            'ms_mount_groups'    => $groups,
+            'ms_mount_count'     => count($groups),
         ]);
 
         return $this->display(__FILE__, 'views/templates/hook/product-motos.tpl');
@@ -327,8 +340,54 @@ class Megaservice_mountability extends Module
         if (Tools::isSubmit('submitMsMountabilityImport')) {
             $out .= $this->handleImport();
         }
+        if (Tools::isSubmit('submitMsMountabilityUniversal')) {
+            $refs = MsMountability::parseReferenceList((string) Tools::getValue('universal_refs'));
+            Configuration::updateValue(MsMountability::CONFIG_UNIVERSAL_REFS, implode("\n", $refs));
+            $out .= $this->displayConfirmation(sprintf($this->l('%d référence(s) universelle(s) enregistrée(s).'), count($refs)));
+        }
 
-        return $out . $this->renderForm();
+        return $out . $this->renderForm() . $this->renderUniversalForm();
+    }
+
+    /**
+     * Produits compatibles avec toutes les motos (coques smartphone…) : ils
+     * remontent pour toute moto filtrée, et leur fiche affiche « toutes les
+     * motos » au lieu de la liste. Saisie par référence, résolue à l'exécution.
+     */
+    private function renderUniversalForm()
+    {
+        $refs = MsMountability::universalReferences();
+        $ids  = MsMountability::universalProductIds();
+        $found = [];
+        if ($ids) {
+            $found = Db::getInstance()->executeS(
+                'SELECT `id_product`, `reference` FROM `' . _DB_PREFIX_ . 'product`
+                 WHERE `id_product` IN (' . implode(',', array_map('intval', $ids)) . ') ORDER BY `reference`'
+            ) ?: [];
+        }
+        $list = '';
+        foreach ($found as $f) {
+            $list .= '<li>' . htmlspecialchars($f['reference']) . ' (#' . (int) $f['id_product'] . ')</li>';
+        }
+
+        return '<div class="panel">
+            <h3><i class="icon-globe"></i> ' . $this->l('Produits compatibles avec toutes les motos') . '</h3>
+            <form method="post" class="form-horizontal">
+                <div class="form-group">
+                    <label class="control-label col-lg-3">' . $this->l('Références') . '</label>
+                    <div class="col-lg-6">
+                        <textarea name="universal_refs" rows="6" class="form-control">' . htmlspecialchars(implode("\n", $refs)) . '</textarea>
+                        <p class="help-block">' . $this->l('Une référence par ligne : produit simple, parent ou déclinaison. Ces produits apparaissent pour toute moto filtrée, et leur fiche affiche « Compatible avec toutes les motos ».') . '</p>
+                    </div>
+                </div>
+                ' . ($list ? '<p>' . sprintf($this->l('%d produit(s) trouvé(s) au catalogue :'), count($found)) . '</p><ul>' . $list . '</ul>' : '') . '
+                <div class="panel-footer">
+                    <button type="submit" name="submitMsMountabilityUniversal" class="btn btn-default pull-right">
+                        <i class="process-icon-save"></i> ' . $this->l('Enregistrer') . '
+                    </button>
+                </div>
+            </form>
+        </div>';
     }
 
     private function handleImport()

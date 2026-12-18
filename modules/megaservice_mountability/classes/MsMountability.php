@@ -263,7 +263,89 @@ class MsMountability extends ObjectModel
              WHERE c.`id_moto_constructeur` IN ' . $serials
         ) ?: [];
 
-        return array_map('intval', array_column($rows, 'id_product'));
+        $ids = array_map('intval', array_column($rows, 'id_product'));
+
+        // Produits universels (coques smartphone…) : compatibles avec TOUTES les
+        // motos, sans ligne de montabilité (voir universalProductIds()).
+        return array_values(array_unique(array_merge($ids, self::universalProductIds())));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Produits universels : compatibles avec toutes les motos
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Clé de configuration : références (produit ou déclinaison) compatibles
+     * avec toutes les motos, une par ligne (virgules et points-virgules acceptés).
+     *
+     * Pourquoi une liste et pas des lignes de montabilité « toutes motos » :
+     * l'import recharge la table par marque (DELETE WHERE marque = X), il
+     * effacerait ces lignes ; et la fiche afficherait des milliers de motos.
+     * Fidèle au principe du module, on stocke des RÉFÉRENCES, jamais des id :
+     * la résolution réf → id_product se fait à l'exécution.
+     */
+    const CONFIG_UNIVERSAL_REFS = 'MS_MOUNTABILITY_UNIVERSAL_REFS';
+
+    /** @var int[]|null Cache de requête pour universalProductIds(). */
+    private static $universalIds = null;
+
+    /**
+     * Découpe la saisie du back-office en références propres et uniques.
+     * Méthode pure (testée en CLI).
+     *
+     * @return string[]
+     */
+    public static function parseReferenceList($raw)
+    {
+        $out = [];
+        foreach (preg_split('/[\r\n,;]+/', (string) $raw) as $ref) {
+            $ref = trim($ref);
+            if ($ref !== '' && !in_array($ref, $out, true)) {
+                $out[] = $ref;
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return string[] Références universelles configurées. */
+    public static function universalReferences()
+    {
+        return self::parseReferenceList(Configuration::get(self::CONFIG_UNIVERSAL_REFS));
+    }
+
+    /**
+     * id_product des produits universels : référence du produit OU d'une de ses
+     * déclinaisons. Le filtrage actif / visibilité reste celui des appelants.
+     *
+     * @return int[]
+     */
+    public static function universalProductIds()
+    {
+        if (self::$universalIds !== null) {
+            return self::$universalIds;
+        }
+        $refs = self::universalReferences();
+        if (!$refs) {
+            return self::$universalIds = [];
+        }
+        $in = implode(',', array_map(static function ($r) {
+            return '"' . pSQL($r) . '"';
+        }, $refs));
+
+        $rows = Db::getInstance()->executeS(
+            'SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product` WHERE `reference` IN (' . $in . ')
+             UNION
+             SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_attribute` WHERE `reference` IN (' . $in . ')'
+        ) ?: [];
+
+        return self::$universalIds = array_values(array_unique(array_map('intval', array_column($rows, 'id_product'))));
+    }
+
+    /** Le produit (id) est-il compatible avec toutes les motos ? */
+    public static function isUniversalProduct($idProduct)
+    {
+        return in_array((int) $idProduct, self::universalProductIds(), true);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
