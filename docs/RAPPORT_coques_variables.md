@@ -84,3 +84,26 @@ Après COMMIT : déclinaison par défaut recalculée, facettes réindexées (27 
 - Aujourd'hui, rien ne se passe : le job HQV est figé et rejoue seulement #141338 à #141343 (dernier passage à 14 h ce jour), et le job KTM ne tourne plus depuis le 30/11.
 - **Dès que le scheduler sera débloqué**, #140504 repassera actif (la redirection 301 sera conservée, mais le produit redeviendra visible), ainsi que les iPhone 15 et 17 / Air et les 18 simples du 16/12.
 - Voir TECH_DEBT, entrée 🔴 « job HQV figé ». **Rien n'a été modifié côté cron**, comme convenu.
+
+## Photos rétablies (18/12/2026, 14 h 33)
+
+**Constat.** Les 3 parents n'avaient **aucune photo depuis leur création le 16/12**. Cela ne se voyait pas tant que des simples restaient visibles ; la désactivation des derniers simples l'a révélé.
+
+Dans chaque famille, les simples portaient la même photo : empreinte de fichier identique sur les 8 iPhone 14 / 15, les 8 iPhone 16 / 17 / Air et les 10 anciennes SMARTPHONEHÜLLE. Seul l'iPhone XR a 3 photos propres.
+
+**Correction, par ajout uniquement.** Les photos des simples ont été copiées sur leur parent : l'image, ses 5 miniatures et la légende reprenant le nom du parent. Les simples gardent leurs propres images.
+
+| Parent | Nouvelles images | Association aux déclinaisons |
+|---|---|---|
+| A624129910XX #143539 | #12405 (couverture) | aucune : commune aux 8 |
+| A626129910XX #143537 | #12406 (couverture), #12407 | aucune : communes aux 8 |
+| SMARTPHONEHÜLLE #143540 | #12408 (couverture), #12409 à #12411 (photos de l'iPhone XR) | #12408 → les 10 anciennes déclinaisons ; #12409 à #12411 → la déclinaison iPhone XR (#45237) |
+
+| Quoi | Fichier (serveur) |
+|---|---|
+| Sauvegarde de `ps_image`, `ps_image_lang`, `ps_image_shop` et `ps_product_attribute_image` | `/var/www/vhosts/nuttyguru.com/backups_db/images_avant_photos_coques_2026-12-18_13-33-12.sql.gz` |
+| Retour arrière | `var/coques_variables/retour_arriere_images_coques_2026-12-18_14-33-21.php`, qui retire les 7 images, leurs lignes et leurs fichiers |
+
+La partie base a d'abord été simulée dans une transaction annulée : 7 images, une couverture par parent, 0 image après le ROLLBACK.
+
+**Vérifié sur le site** : les 3 fiches affichent leurs photos (HTTP 200, image/jpeg). La déclinaison iPhone XR affiche ses 3 photos propres, et les 3 cartes de #770 ont leur vignette.
