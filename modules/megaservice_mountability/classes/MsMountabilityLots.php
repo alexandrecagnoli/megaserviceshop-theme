@@ -333,8 +333,23 @@ class MsMountabilityLots
         }
     }
 
-    /** @return array<string,mixed> compteurs de simulation (aussi enregistrés sur le lot) */
+    /**
+     * @return array<string,mixed> compteurs de simulation (aussi enregistrés
+     *         sur le lot), ou ['error' => …]. Une erreur SQL passe le lot en
+     *         échec au lieu de le laisser « en chargement ».
+     */
     public function simulate($idLot)
+    {
+        try {
+            return $this->doSimulate($idLot);
+        } catch (Exception $e) {
+            $this->setStatus($idLot, self::ST_FAILED, 'Simulation interrompue : ' . $e->getMessage());
+
+            return ['error' => $e->getMessage()];
+        }
+    }
+
+    private function doSimulate($idLot)
     {
         $lot = $this->getLot($idLot);
         if (!$lot || !in_array($lot['status'], [self::ST_LOADING, self::ST_SIMULATED, self::ST_FAILED], true)) {
