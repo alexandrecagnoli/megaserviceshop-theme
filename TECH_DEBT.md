@@ -917,6 +917,11 @@ Même chemin de code depuis le back-office (`AjaxImport::submitAddDb`) : **tout 
 
 **Statut** : 🔴 constaté, rien de modifié, en attente de décision.
 
+> **Mise à jour du 18/12/2026.** Les 9 coques smartphone converties en déclinaisons (iPhone 15, iPhone 17 / Air, iPhone XR : [docs/RAPPORT_coques_variables.md](docs/RAPPORT_coques_variables.md)) sont dans le même cas.
+> - 61712991600 (iPhone XR) est dans le fichier HQV, A62412995001 à 04 et A62612995001 à 04 dans le fichier KTM.
+> - Les profils 11, 14 et 15 trouvent le produit par **référence produit** et le mettent à jour avec `active = 1` (l. 1387). Au déblocage du scheduler, ces 9 simples seront réactivés, en plus des 18 du 16/12.
+> - Autre effet : **le prix des déclinaisons issues de simples n'est mis à jour par aucun cron**, puisque la mise à jour vise le simple désactivé, pas la déclinaison du parent. Cela vaut pour les 27 références converties.
+
 ---
 
 ## 🟡 Recherche à facettes — modèle n° 3 « Équipements du motard » complété à la main (SQL), hors back-office
