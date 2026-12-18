@@ -342,6 +342,12 @@ class MsMountability extends ObjectModel
         return self::$universalIds = array_values(array_unique(array_map('intval', array_column($rows, 'id_product'))));
     }
 
+    /** À appeler après une modification de la liste dans la même requête. */
+    public static function resetUniversalCache()
+    {
+        self::$universalIds = null;
+    }
+
     /** Le produit (id) est-il compatible avec toutes les motos ? */
     public static function isUniversalProduct($idProduct)
     {
