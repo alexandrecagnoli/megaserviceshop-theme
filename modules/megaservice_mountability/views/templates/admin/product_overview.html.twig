@@ -1,0 +1,95 @@
+{#
+  Onglet « Montabilité » de la fiche produit — synthèse (lecture seule).
+  Données : MsMountabilityProductAdmin::summary().
+#}
+<div class="ms-mount-admin">
+  {% for m in ms.messages %}
+    <div class="alert alert-{{ m.type }}" role="alert"><p class="alert-text">{{ m.text }}</p></div>
+  {% endfor %}
+
+  <div class="row">
+    <div class="col-md-6">
+      <h3>Synthèse</h3>
+      <table class="table table-sm">
+        <tbody>
+          <tr>
+            <th scope="row">Filtrage par moto</th>
+            <td>
+              {% if ms.in_scope %}
+                <span class="badge badge-success">Oui</span> {{ ms.scope_labels|join(', ') }}
+              {% else %}
+                <span class="badge badge-secondary">Non</span> hors Accessoires moto et Kits
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Toutes les motos</th>
+            <td>
+              {% if ms.is_universal %}
+                <span class="badge badge-info">Oui</span> via {{ ms.universal_refs|join(', ') }}
+              {% else %}
+                Non
+              {% endif %}
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Motos compatibles</th>
+            <td><strong>{{ ms.motos|number_format(0, ',', ' ') }}</strong> moto(s)-année(s) du référentiel</td>
+          </tr>
+          <tr>
+            <th scope="row">Lignes de montabilité</th>
+            <td>
+              <strong>{{ ms.rows|number_format(0, ',', ' ') }}</strong>
+              {% if ms.unresolved %}
+                <br><small class="text-muted">dont {{ ms.unresolved|number_format(0, ',', ' ') }} sur des motos absentes du référentiel (autres marchés, anciens millésimes) : non affichées</small>
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      {% if ms.by_brand is not empty %}
+        <table class="table table-sm">
+          <thead><tr><th>Marque</th><th>Source</th><th class="text-right">Lignes</th></tr></thead>
+          <tbody>
+            {% for b in ms.by_brand %}
+              <tr><td>{{ b.marque }}</td><td>{{ b.source }}</td><td class="text-right">{{ b.rows|number_format(0, ',', ' ') }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+
+    <div class="col-md-6">
+      <h3>Références ({{ ms.refs_total }})</h3>
+      <p class="small text-muted">La compatibilité du produit est l'union de celles de sa référence et de ses déclinaisons.</p>
+      <table class="table table-sm">
+        <thead><tr><th>Référence</th><th>Type</th><th class="text-right">Lignes</th></tr></thead>
+        <tbody>
+          {% for r in ms.refs %}
+            <tr>
+              <td><code>{{ r.reference }}</code>{% if r.universal %} <span class="badge badge-info">toutes les motos</span>{% endif %}</td>
+              <td>{{ r.kind }}{% if r.name %} <small class="text-muted">{{ r.name }}</small>{% endif %}</td>
+              <td class="text-right">{{ r.rows|number_format(0, ',', ' ') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="3">Aucune référence.</td></tr>
+          {% endfor %}
+          {% if ms.refs_total > ms.refs|length %}
+            <tr><td colspan="3" class="text-muted">… et {{ ms.refs_total - ms.refs|length }} autres déclinaisons</td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      {% if ms.lots is not empty %}
+        <h3>Lots d'import concernés</h3>
+        <ul class="small">
+          {% for l in ms.lots %}
+            <li>#{{ l.id_lot }} — {{ l.date_applied }} — {{ l.marque }} — {{ l.filename }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <p class="small text-muted">Ces données viennent du fichier de l'outil d'export et se modifient par un import (module « Megaservice — Montabilité »), pas ici.</p>
+    </div>
+  </div>
+</div>
