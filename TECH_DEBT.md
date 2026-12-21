@@ -846,6 +846,8 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 
 **Dette** : ~~15 comptes `wp_*` + `everyparts_db` en `Host = '%'`~~ (ramenés en `localhost` le 03/12, `everyparts_db` supprimé, il avait tous les droits sur `mss_ps8`) ; certificat auto-signé (SAN corrigé le 03/12, à renouveler avant 12/2029 ; détruire l'ancienne clé sauvegardée) ; aucune jail fail2ban MariaDB ; certificat à renouveler avant 12/2029 ; compte back-office « G8 » proposé, non créé ; test externe avec G8 non fait ; liste de tables de G8 jamais reçue.
 
+**Mise à jour 18/12/2026 — droits G8 (phase 1 faite, phase 2 en attente)** : G8 signale qu'il manque `ps_attribute_lang` et `ps_product_attribute_combination` en lecture ; la liste du 15/12 avait 17 tables au lieu des 19 de la matrice. Installation G8 constatée comme passée (tables `ps_lien`, `ps_sync_shopG8_log`, colonnes `g7`/`client_g7`), aucune option souscrite → CREATE/ALTER/INDEX à retirer. Jeu de droits plus strict proposé (produits en SELECT seul, `UPDATE(quantity)` sur `ps_stock_available`, marqueurs `g7` seulement sur clients/commandes) : risque de faire échouer la synchro G8 si elle écrit d'autres colonnes, à tester. `SHOW GRANTS` de G8 **non lu** (pas de root). Détail, SQL et questions pour G8 : `docs/g8_droits_2026-12-18/`.
+
 **Statut** : 🟠 en place, non testé depuis l'extérieur.
 
 ---
