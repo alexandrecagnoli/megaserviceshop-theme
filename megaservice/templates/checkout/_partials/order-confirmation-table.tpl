@@ -58,6 +58,9 @@
             {if $add_product_link}<a href="{$product.url}" target="_blank">{/if}
               <span>{$product.name}</span>
             {if $add_product_link}</a>{/if}
+            {* Récapitulatif final du tunnel (lignes de panier uniquement — la page de
+               confirmation reçoit des lignes de commande, sans cart_quantity). *}
+            {if isset($msRule) && isset($product.cart_quantity)}{include file='_partials/ms-availability.tpl' msA=$msRule->forPresentedProduct($product) mode='line'}{/if}
             {if is_array($product.customizations) && $product.customizations|count}
               {foreach from=$product.customizations item="customization"}
                 <div class="customizations">

@@ -27,13 +27,18 @@
     </div>
   {/foreach}
 
-  <div class="product-availability product-availability--{$product.availability|escape:'htmlall':'UTF-8'}">
-    {if $product.availability == 'available'}
-      {l s='Disponible' d='Shop.Theme.Catalog'}
-    {else}
-      {$product.availability_message|escape:'htmlall':'UTF-8'}
-    {/if}
-  </div>
+  {* Disponibilité : règle commune et libellés communs (thème _partials/ms-availability.tpl). *}
+  {if isset($msRule) && isset($product.cart_quantity)}
+    {include file='_partials/ms-availability.tpl' msA=$msRule->forPresentedProduct($product) mode='line'}
+  {else}
+    <div class="product-availability product-availability--{$product.availability|escape:'htmlall':'UTF-8'}">
+      {if $product.availability == 'available'}
+        {l s='Disponible' d='Shop.Theme.Catalog'}
+      {else}
+        {$product.availability_message|escape:'htmlall':'UTF-8'}
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <div class="product-actions">

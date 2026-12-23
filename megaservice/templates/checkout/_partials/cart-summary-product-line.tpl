@@ -53,6 +53,8 @@
             <span class="value">{$value}</span>
         </div>
     {/foreach}
+    {* Délai par ligne dans le tunnel (règle commune). *}
+    {if isset($msRule) && isset($product.cart_quantity)}{include file='_partials/ms-availability.tpl' msA=$msRule->forPresentedProduct($product) mode='line'}{/if}
     <br/>
   </div>
 {/block}
