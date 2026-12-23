@@ -26,6 +26,8 @@
  * (les hotspots ne perdent pas leur lien). L'admin peut réimporter sans
  * casser le BO.
  */
+require_once __DIR__ . '/../MsMicroficheTitles.php';
+
 class MicrofichesImporter
 {
     /** Cache catégories : "partie:numero" => id_categorie */
@@ -328,6 +330,19 @@ class MicrofichesImporter
             . "WHERE `id_moto` = $motoId AND `id_categorie` = $catId "
             . "AND `nom_constructeur` = '" . pSQL($data['nom_constructeur']) . "'"
         );
+
+        // Planche CRÉÉE : titre français depuis la table versionnée
+        // (data/titres_fr/). Jamais sur une planche existante : son nom_fr
+        // (appliqué par scripts/apply_titres_fr.php ou saisi en BO) est conservé.
+        if ($affected === 1 && $idMicrofiche > 0) {
+            $nomFr = MsMicroficheTitles::instance()->forNewPlate((string) $data['nom_constructeur']);
+            if ($nomFr !== null) {
+                $db->execute(
+                    "UPDATE `$table` SET `nom_fr` = '" . pSQL($nomFr) . "' "
+                    . "WHERE `id_microfiche` = $idMicrofiche AND `nom_fr` IS NULL"
+                );
+            }
+        }
         return $this->micCache[$key] = $idMicrofiche;
     }
 
