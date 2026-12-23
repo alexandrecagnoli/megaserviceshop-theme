@@ -212,42 +212,54 @@
     color: $color-ktm;
   }
 
+  // Ligne d'achat : « Qté » + select + bouton sur une même ligne,
+  // select et bouton à la même hauteur (gabarit UI kit .btn, 35px).
   &__part-form {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: $spacing-sm;
   }
 
   &__part-qty {
     display: flex;
-    flex-direction: column;
-    font-size: 0.7rem;
-    color: $color-text-light;
+    align-items: center;
+    gap: $spacing-sm;
+    margin: 0;
+    font-family: $font-heading;
+    font-weight: 900;
+    font-size: $font-size-sm;
+    color: $color-black;
     text-transform: uppercase;
 
+    // Select UI kit : bord gris 20, angles droits, chevron, focus KTM.
     select {
-      margin-top: 2px;
-      padding: 4px 6px;
-      border: 1px solid $color-border;
-      border-radius: $border-radius;
+      width: auto;
+      min-width: 64px;
+      height: 35px;
+      padding: 0 32px 0 12px;
+      border: 1px solid $color-gray-20;
+      border-radius: 0;
+      background: $color-white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M6 9L12 15L18 9' stroke='%230A0A0A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center;
+      font-family: $font-main;
+      font-size: 15px;
+      line-height: 1;
+      color: $color-black;
+      appearance: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+
+      &:focus {
+        border-color: $color-ktm;
+        box-shadow: none;
+        outline: none;
+      }
     }
   }
 
+  // Bouton : classes UI kit .btn .btn-dark (Blender Pro 900, uppercase, 35px).
   &__part-add {
-    font-family: $font-heading;
-    font-weight: 900;
-    text-transform: uppercase;
-    background: $color-black;
-    color: $color-white;
-    border: 0;
-    border-radius: $border-radius;
-    padding: $spacing-sm $spacing-md;
-    cursor: pointer;
-    @include transition(background-color);
-
-    &:hover {
-      background: $color-ktm;
-    }
+    flex-shrink: 0;
   }
 
   &__part-qty-reco {
@@ -301,11 +313,8 @@
   font-style: italic;
 }
 
-// Bouton « Choisir sur la fiche » (produit à plusieurs déclinaisons) : lien,
-// même gabarit que le bouton d'ajout.
+// Bouton « Choisir sur la fiche » (produit à plusieurs déclinaisons) :
+// lien au gabarit UI kit .btn .btn-line.
 .ms-pdp__part-add--choose {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   text-decoration: none;
 }
