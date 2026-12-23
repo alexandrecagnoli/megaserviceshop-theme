@@ -97,6 +97,17 @@ class Megaservice_microfiches extends Module
                 ],
                 'params'     => $base,
             ],
+            // Adresse sans slug (/microfiches/123) : le contrôleur répond par une 301
+            // vers /microfiches/123-{slug}. Identifiant de route distinct : les liens
+            // générés passent toujours par la route avec slug ci-dessus.
+            'module-megaservice_microfiches-microfiche-sans-slug' => [
+                'controller' => 'microfiche',
+                'rule'       => 'microfiches/{id_microfiche}',
+                'keywords'   => [
+                    'id_microfiche' => ['regexp' => '[0-9]+', 'param' => 'id_microfiche'],
+                ],
+                'params'     => $base,
+            ],
         ];
     }
 
