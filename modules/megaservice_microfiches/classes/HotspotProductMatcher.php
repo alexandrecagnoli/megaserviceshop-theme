@@ -90,6 +90,63 @@ class HotspotProductMatcher
     }
 
     /**
+     * NON-DESTRUCTIF, en masse — lie tous les hotspots ORPHELINS (id_product
+     * NULL) au produit actif de même référence. Ne touche jamais un lien
+     * existant (ni lien manuel BO, ni lien vers un produit désactivé).
+     *
+     * Raison d'être : les imports produits nocturnes (ba_importer) écrivent en
+     * SQL sans déclencher actionProductAdd/Update → matchProduct() ne passe
+     * pas, et les liens prenaient du retard (35 974 réfs le 23/12/2026).
+     * Appelé chaque nuit par scripts/relier_hotspots.php (cron).
+     *
+     * Traitement par tranches d'id_hotspot pour ne pas verrouiller la table
+     * pendant de longues minutes. $dryRun = compter sans écrire.
+     *
+     * @return array{lignes:int, refs:int} Hotspots (à) relier, réfs distinctes.
+     */
+    public static function linkOrphans(bool $dryRun = false, int $fromId = 0, int $toId = 0, int $batch = 200000): array
+    {
+        $db      = Db::getInstance();
+        $hotspot = '`' . _DB_PREFIX_ . 'ms_microfiche_hotspot`';
+        $liables = '(SELECT `reference`, MIN(`id_product`) AS `id_product` '
+                 . 'FROM `' . _DB_PREFIX_ . 'product` '
+                 . 'WHERE `active` = 1 AND `reference` <> "" '
+                 . 'GROUP BY `reference`)';
+        $where   = 'h.`id_product` IS NULL AND h.`article_ref` <> ""';
+
+        if ($toId <= 0) {
+            $toId = (int) $db->getValue('SELECT MAX(`id_hotspot`) FROM ' . $hotspot);
+        }
+
+        if ($dryRun) {
+            $row = $db->getRow('SELECT COUNT(*) AS lignes, COUNT(DISTINCT h.`article_ref`) AS refs '
+                . 'FROM ' . $hotspot . ' h INNER JOIN ' . $liables . ' pm ON pm.`reference` = h.`article_ref` '
+                . 'WHERE ' . $where . ' AND h.`id_hotspot` BETWEEN ' . (int) $fromId . ' AND ' . (int) $toId);
+
+            return ['lignes' => (int) $row['lignes'], 'refs' => (int) $row['refs']];
+        }
+
+        $lignes = 0;
+        $refs   = [];
+        for ($start = $fromId; $start <= $toId; $start += $batch) {
+            $end = min($toId, $start + $batch - 1);
+            $range = ' AND h.`id_hotspot` BETWEEN ' . (int) $start . ' AND ' . (int) $end;
+            foreach ($db->executeS('SELECT DISTINCT h.`article_ref` FROM ' . $hotspot . ' h '
+                . 'INNER JOIN ' . $liables . ' pm ON pm.`reference` = h.`article_ref` WHERE ' . $where . $range) ?: [] as $r) {
+                $refs[$r['article_ref']] = true;
+            }
+            $sql = 'UPDATE ' . $hotspot . ' h INNER JOIN ' . $liables . ' pm ON pm.`reference` = h.`article_ref` '
+                 . 'SET h.`id_product` = pm.`id_product` WHERE ' . $where . $range;
+            if (!$db->execute($sql)) {
+                throw new RuntimeException('linkOrphans : ' . $db->getMsgError());
+            }
+            $lignes += (int) $db->Affected_Rows();
+        }
+
+        return ['lignes' => $lignes, 'refs' => count($refs)];
+    }
+
+    /**
      * Stats d'état pour l'affichage BO.
      *
      * @return array{total:int, linked:int, orphans:int}
