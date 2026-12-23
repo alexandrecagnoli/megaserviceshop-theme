@@ -60,54 +60,16 @@
       </div>
     {/if}
 
-    {* État de disponibilité à 4 valeurs — cf. docs/SPEC_disponibilite_stock.md.
-       $product.availability (natif) confond deux cas sous 'available' — vu dans
-       ProductLazyArray::addQuantityInformation() : le cas 1 (stock magasin
-       reel, quantity suffisante) ET le cas 2 (quantity=0 mais allow_oosp,
-       donc commandable via stock constructeur) donnent TOUS LES DEUX
-       availability='available'. Seul $product.quantity (brut) les distingue
-       fiablement — on ne peut pas se fier au texte calcule pour ca. *}
-    {if $product.quantity > 0}
-      {if $product.availability == 'last_remaining_items'}
-        {assign var='msAvailability' value='last_remaining_items'}
-      {else}
-        {assign var='msAvailability' value='available'}
-      {/if}
-    {elseif $product.add_to_cart_url}
-      {assign var='msAvailability' value='backorder'}
+    {* Disponibilité : règle unique + libellés communs — cf. catalog/product.tpl. *}
+    {if isset($msRule)}
+      {assign var='msA' value=$msRule->forPresentedProduct($product)}
+      {assign var='msCommandable' value=($product.add_to_cart_url && $msA.orderable)}
+      <div class="ms-product-card__availability">
+        {include file='_partials/ms-availability.tpl' msA=$msA mode='compact'}
+      </div>
     {else}
-      {assign var='msAvailability' value='out_of_stock'}
+      {assign var='msCommandable' value=$product.add_to_cart_url}
     {/if}
-
-    {* Commandabilite reelle, distincte du texte — cf. catalog/product.tpl. *}
-    {assign var='msToday' value=$smarty.now|date_format:"%Y-%m-%d"}
-    {assign var='msDateFuture' value=($product.available_date && $product.available_date != '0000-00-00' && $product.available_date > $msToday)}
-    {assign var='msCommandable' value=($product.add_to_cart_url && !$msDateFuture)}
-
-    <div class="ms-product-card__availability ms-product-card__availability--{$msAvailability}">
-      {if $msAvailability == 'available'}
-        {l s='Disponible' d='Shop.Theme.Catalog'}
-      {elseif $msAvailability == 'last_remaining_items'}
-        {l s='Derniers articles en stock' d='Shop.Theme.Catalog'}
-      {elseif $msAvailability == 'backorder'}
-        {* Une date passée (ex. 15/10/1990 venue de l'import) n'annonce rien : traitée comme absente. *}
-        {if $msDateFuture}
-          {* Date future = bouton bloque (SPEC_disponibilite_stock.md §13, demande
-             client du 04/09). Annoncer « Dispo. le » a cote d'un bouton mort laissait
-             le refus inexplique — signale au COPROJ du 17/09. On nomme desormais la
-             condition d'achat au lieu de promettre une disponibilite. La REGLE est
-             inchangee : seul le libelle bouge. *}
-          {l s='Commandable à partir du' d='Shop.Theme.Catalog'} {$product.available_date|date_format:"%d/%m/%Y"}
-        {else}
-          {l s='En stock constructeur' d='Shop.Theme.Catalog'}
-        {/if}
-      {else}
-        {l s='Épuisé' d='Shop.Theme.Catalog'}
-        {if $msDateFuture}
-          — {l s='réassort prévu le' d='Shop.Theme.Catalog'} {$product.available_date|date_format:"%d/%m/%Y"}
-        {/if}
-      {/if}
-    </div>
 
     {if $msCommandable}
       <form action="{$product.add_to_cart_url}" method="post" class="ms-product-card__add-form">
@@ -117,7 +79,8 @@
         <button type="submit" class="ms-product-card__add">{l s='AJOUTER' d='Shop.Theme.Actions'}</button>
       </form>
     {else}
-      {* Non commandable (epuise, ou date de reassort pas encore atteinte) : lien vers
+      {* Non commandable (indisponible, non vendu en ligne, ou précommande quand
+         l'interrupteur est désactivé) : lien vers
          la fiche produit, PAS un ajout au panier — libelle et style doivent le dire,
          sinon rien ne distingue visuellement ce cas d'un vrai bouton actif. *}
       <a href="{$product.url}" class="ms-product-card__add ms-product-card__add--disabled">{l s='VOIR LE PRODUIT' d='Shop.Theme.Actions'}</a>
