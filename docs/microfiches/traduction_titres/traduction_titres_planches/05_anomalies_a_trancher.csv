@@ -1,0 +1,136 @@
+﻿Type;Id;Anglais;Francais
+Conflit : meme anglais, plusieurs francais;73,227;FUEL PUMP;POMPE CARBURANT | POMPE INJECTION
+Conflit : meme anglais, plusieurs francais;74,226;MASK, FENDERS;TETE DE FOURCHE, GARDE BOUE AVANT | TETE FOURCHE, GARDE BOUE
+Conflit : meme anglais, plusieurs francais;80,222;HAND BRAKE CYLINDER;COMMANDE DE FREIN AVANT | MAITRE CYLINDRE DE FREIN AVANT
+Conflit : meme anglais, plusieurs francais;81,221;REAR BRAKE CONTROL;COMMANDE DE FREIN ARRIERE | COMMANDE FREIN ARRIERE
+Conflit : meme anglais, plusieurs francais;82,220;BRAKE CALIPER FRONT;ETRIER DE FREIN AVANT | ETRIER FREIN AVANT
+Conflit : meme anglais, plusieurs francais;83,219;BRAKE CALIPER REAR;ETRIER DE FREIN ARRIERE | ETRIER FREIN ARRIERE
+Conflit : meme anglais, plusieurs francais;85,217;INSTRUMENTS / LOCK SYSTEM;INSTRUMENTS / SYSTEME DE VERROUILLAGE | TABLEAU DE BORD, CONTACTEUR A CLE
+Conflit : meme anglais, plusieurs francais;86,216;ACCESSORIES KIT;KIT ACCESSOIRE | KIT ACCESSOIRES
+Conflit : meme anglais, plusieurs francais;87,215;WP SHIMS FOR SETTING;SETTINGS DE FOURCHE | SETTINGS FOURCHE
+Conflit : meme anglais, plusieurs francais;120,278;THROTTLE BODY;CORPS DE PAPILLON | CORPS INJECTION
+Conflit : meme anglais, plusieurs francais;123,240;LUBRICATING SYSTEM;CIRCUIT DE LUBRIFICATION | CIRCUIT LUBRIFICATION
+Conflit : meme anglais, plusieurs francais;124,242;TIMING DRIVE;CHAINE DE DISTRIBUTION | CHAINE DISTRIBUTION
+Conflit : meme anglais, plusieurs francais;245,266;TELEGABEL, GABELBR�CKE;FOURCHE | FOURCHE, TE DE FOURCHE
+Conflit : meme anglais, plusieurs francais;340,509;EVAPORATIVE CANISTER;BOITE SYSTEME EVAPORATION | CARTOUCHE EVAPORATION
+Conflit : meme anglais, plusieurs francais;455,468;COUVERCLE D�EMBRAYAGE;COUVERCLE D EMBRAYAGE | COUVERCLE EMBRAYAGE
+Caractere perdu (irrecuperable);208;CARTER D�EMBRAYAGE 950 SM;CARTER EMBRAYAGE
+Caractere perdu (irrecuperable);245;TELEGABEL, GABELBR�CKE;FOURCHE
+Caractere perdu (irrecuperable);253;MASKE, KOTFL�GEL;GARDE BOUE, TETE DE FOURCHE
+Caractere perdu (irrecuperable);266;TELEGABEL, GABELBR�CKE;FOURCHE, TE DE FOURCHE
+Caractere perdu (irrecuperable);267;FUSSBREMSBET�TIGUNG;COMMANDE FREIN ARRIERE
+Caractere perdu (irrecuperable);455;couvercle d�embrayage;COUVERCLE EMBRAYAGE
+Caractere perdu (irrecuperable);456;corps du clapet d'�tranglement;CORPS D INJECTION
+Caractere perdu (irrecuperable);457;d�marreur �lectrique;DEMARREUR ELECTRIQUE
+Caractere perdu (irrecuperable);458;syst�me de allumage;SYSTEME D ALLUMAGE
+Caractere perdu (irrecuperable);459;syst�me de lubrification;SYSTEME DE LUBRIFICATION
+Caractere perdu (irrecuperable);460;culasse arri�re;CULASSE ARRIERE
+Caractere perdu (irrecuperable);461;syst�me de refroidissement;SYSTEME DE REFROIDISSEMENT
+Caractere perdu (irrecuperable);462;pompe � eau;POMPE A EAU
+Caractere perdu (irrecuperable);463;m�canisme de s�lection;MECANISME DE SELECTION
+Caractere perdu (irrecuperable);464;bo�te de vitesse II - arbre de sortie;BOITE DE VITESSE II - ARBRE SECONDAIRE
+Caractere perdu (irrecuperable);465;bo�te de vitesse I - arbre primaire;BOITE DE VITESSE I - ARBRE PRIMAIRE
+Caractere perdu (irrecuperable);466;syst�me d'air secondaire;SYSTEME D AIR SECONDAIRE
+Caractere perdu (irrecuperable);467;arbre d'�quilibrage;ARBRE D EQUILIBRAGE
+Caractere perdu (irrecuperable);468;couvercle d�embrayage;COUVERCLE D EMBRAYAGE
+Caractere perdu (irrecuperable);473;m�canisme de commande;MECANISME DE COMMANDE
+Caractere perdu (irrecuperable);476;fourche t�l�scopique, t� de fourche;FOURCHE TELESCOPIQUE, TE DE FOURCHE
+Caractere perdu (irrecuperable);477;fourche t�l�scopique;FOURCHE TELESCOPIQUE
+Caractere perdu (irrecuperable);480;b�quille lat�rale /  b�quille centrale;BEQUILLE LATERALE ET/OU CENTRALE
+Caractere perdu (irrecuperable);484;syst�me d'echappement;SYSTEME D ECHAPPEMENT
+Caractere perdu (irrecuperable);485;filtre � air;FILTRE A AIR, BOITIER
+Caractere perdu (irrecuperable);486;R�SERVOIR, SELLE;RESERVOIR, SELLE
+Caractere perdu (irrecuperable);487;pompe � essence;POMPE A ESSENCE
+Caractere perdu (irrecuperable);490;roue arri�re;ROUE ARRIERE
+Caractere perdu (irrecuperable);491;faisceau de c�bles;FAISCEAU DE CABLES
+Caractere perdu (irrecuperable);492;ma�tre cylindre de frein;MAITRE CYLINDRE DE FREIN AVANT
+Caractere perdu (irrecuperable);493;SYST�ME DE FREIN ARRI�RE;SYSTEME DE FREIN ARRIERE
+Caractere perdu (irrecuperable);494;�trier de frein avant;ETRIER DE FREIN AVANT
+Caractere perdu (irrecuperable);495;�trier de frein arri�re;ETRIER DE FREIN ARRIERE
+Caractere perdu (irrecuperable);496;�clairage;ECLAIRAGE
+Caractere perdu (irrecuperable);497;INSTRUMENTS / SYST�ME DE VERROUILLAGE;INSTRUMENTS / SYSTEME DE VERROUILLAGE
+Caractere perdu (irrecuperable);498;filtre � charbon actif;FILTRE A CHARBON ACTIF
+Caractere perdu (irrecuperable);499;PI�CES JOINTES;PIECES JOINTES
+Caractere perdu (irrecuperable);500;syst�me antiblocage;SYSTEME ANTIBLOCAGE
+A valider (traduction suspecte);155;HAND BREAK CYLINDER;MAITRE CYLINDRE EMBRAYAGE
+A valider (traduction suspecte);270;ANTILOCK BRAKING SYSTEM ABS;BLOQUE ABS
+Anglais tronque a la source;301;ENGINE CAS;CARTER MOTEUR
+Anglais tronque a la source;302;MONOSHOC;AMORTISSEUR
+Anglais tronque a la source;303;LINKIN;BIELLETTES
+Anglais tronque a la source;304;SWING AR;BRAS OSCILLANT
+Anglais tronque a la source;305;TANK, SEA;RESERVOIR SELLE
+Anglais tronque a la source;306;FUEL PUM;POMPE A ESSENCE
+Anglais tronque a la source;307;MASK, FENDE;CARENNAGE GARDE BOUE
+Anglais tronque a la source;308;DECA;AUTOCOLLANT
+Anglais tronque a la source;309;WIRING HARNES;CIRCUIT ELECTRIQUE
+Anglais tronque a la source;311;CYLINDER HEA;CYLINDRE AVANT
+Anglais tronque a la source;312;TIMING DRIV;DISTRIBUTION
+Anglais tronque a la source;313;VALVE DRIV;SOUPAPE
+Anglais tronque a la source;315;CLUTCH COVE;CARTER EMBRAYAGE
+Anglais tronque a la source;316;CYLINDE;CYLINDRE
+Anglais tronque a la source;317;FRAM;CADRE
+Anglais tronque a la source;318;SIDE / CENTER STAN;BEQUILLE LATERALE CENTRALE
+Anglais tronque a la source;319;SHOCK ABSORBE;AMORTISSEUR
+Anglais tronque a la source;320;TANK, SEAT, COVE;RESERVOIR SELLE CARENAGE
+Anglais tronque a la source;321;BRAKE SYSTEM FRON;SYSTEME FREINAGE AVANT
+Anglais tronque a la source;322;BRAKE SYSTEM REA;SYSTEME FREINAGE ARRIERE
+Anglais tronque a la source;323;INSTRUMENTS / LOCK SYSTE;COMMANDE BOUTON CONTACTEUR
+Anglais tronque a la source;324;LIGHTING SYSTE;SYSTEME ECLAIRAGE
+Anglais tronque a la source;325;CLUTCH COVE;CARTER EMBRAYAGE
+Anglais tronque a la source;326;BALANCER SHAF;BALANCIER EQUILIBRAGE
+Anglais tronque a la source;327;CYLINDE;CYLINDRE
+Anglais tronque a la source;328;CRANKSHAFT, PISTO;VILEBREQUIN PISTON
+Anglais tronque a la source;329;TRANSMISSION I - MAIN SHAF;ARBRE TRANSMISSION PRIMAIRE
+Anglais tronque a la source;330;TRANSMISSION II - COUNTERSHAF;ARBRE TRANSMISSION SECONDAIRE
+Anglais tronque a la source;331;WATER PUM;POMPE A EAU
+Anglais tronque a la source;332;COOLING SYSTE;SYSTEME DE REFROIDISSEMENT
+Colonne Anglais en minuscules ou non anglaise;446;fourche téléscopique, té de fourche;FOURCHE, TE DE FOURCHE
+Colonne Anglais en minuscules ou non anglaise;447;fourche téléscopique;FOURCHE, DETAILLE
+Colonne Anglais en minuscules ou non anglaise;448;sabot;SABOT
+Colonne Anglais en minuscules ou non anglaise;449;kit déco;KIT DECO
+Colonne Anglais en minuscules ou non anglaise;450;roue arrière;ROUE ARRIERE
+Colonne Anglais en minuscules ou non anglaise;451;faisceau de câbles;FAISCEAU ET CABLES
+Colonne Anglais en minuscules ou non anglaise;452;maître cylindre de frein;MAITRE CYLINDRE DE FREIN AVANT
+Colonne Anglais en minuscules ou non anglaise;453;étrier de frein avant;ETRIER DE FREIN AVANT
+Colonne Anglais en minuscules ou non anglaise;454;étrier de frein arrière;ETRIER DE FREIN ARRIERE
+Colonne Anglais en minuscules ou non anglaise;455;couvercle d�embrayage;COUVERCLE EMBRAYAGE
+Colonne Anglais en minuscules ou non anglaise;456;corps du clapet d'�tranglement;CORPS D INJECTION
+Colonne Anglais en minuscules ou non anglaise;457;d�marreur �lectrique;DEMARREUR ELECTRIQUE
+Colonne Anglais en minuscules ou non anglaise;458;syst�me de allumage;SYSTEME D ALLUMAGE
+Colonne Anglais en minuscules ou non anglaise;459;syst�me de lubrification;SYSTEME DE LUBRIFICATION
+Colonne Anglais en minuscules ou non anglaise;460;culasse arri�re;CULASSE ARRIERE
+Colonne Anglais en minuscules ou non anglaise;461;syst�me de refroidissement;SYSTEME DE REFROIDISSEMENT
+Colonne Anglais en minuscules ou non anglaise;462;pompe � eau;POMPE A EAU
+Colonne Anglais en minuscules ou non anglaise;463;m�canisme de s�lection;MECANISME DE SELECTION
+Colonne Anglais en minuscules ou non anglaise;464;bo�te de vitesse II - arbre de sortie;BOITE DE VITESSE II - ARBRE SECONDAIRE
+Colonne Anglais en minuscules ou non anglaise;465;bo�te de vitesse I - arbre primaire;BOITE DE VITESSE I - ARBRE PRIMAIRE
+Colonne Anglais en minuscules ou non anglaise;466;syst�me d'air secondaire;SYSTEME D AIR SECONDAIRE
+Colonne Anglais en minuscules ou non anglaise;467;arbre d'�quilibrage;ARBRE D EQUILIBRAGE
+Colonne Anglais en minuscules ou non anglaise;468;couvercle d�embrayage;COUVERCLE D EMBRAYAGE
+Colonne Anglais en minuscules ou non anglaise;469;cylindre;CYLINDRE
+Colonne Anglais en minuscules ou non anglaise;470;carter moteur;CARTER MOTEUR
+Colonne Anglais en minuscules ou non anglaise;471;vilebrequin,  piston;VILEBREQUIN, PISTON
+Colonne Anglais en minuscules ou non anglaise;472;embrayage;EMBRAYAGE
+Colonne Anglais en minuscules ou non anglaise;473;m�canisme de commande;MECANISME DE COMMANDE
+Colonne Anglais en minuscules ou non anglaise;475;culasse avant;CULASSE AVANT
+Colonne Anglais en minuscules ou non anglaise;476;fourche t�l�scopique, t� de fourche;FOURCHE TELESCOPIQUE, TE DE FOURCHE
+Colonne Anglais en minuscules ou non anglaise;477;fourche t�l�scopique;FOURCHE TELESCOPIQUE
+Colonne Anglais en minuscules ou non anglaise;478;guidon, armatures;GUIDON, ARMATURE
+Colonne Anglais en minuscules ou non anglaise;479;cadre;CADRE
+Colonne Anglais en minuscules ou non anglaise;480;b�quille lat�rale /  b�quille centrale;BEQUILLE LATERALE ET/OU CENTRALE
+Colonne Anglais en minuscules ou non anglaise;482;articulation de l'amortisseur Pro Lever;SYSTEME BIELLETTE AMORTISSEUR
+Colonne Anglais en minuscules ou non anglaise;483;bras oscillant;BRAS OSCILLANT
+Colonne Anglais en minuscules ou non anglaise;484;syst�me d'echappement;SYSTEME D ECHAPPEMENT
+Colonne Anglais en minuscules ou non anglaise;485;filtre � air;FILTRE A AIR, BOITIER
+Colonne Anglais en minuscules ou non anglaise;487;pompe � essence;POMPE A ESSENCE
+Colonne Anglais en minuscules ou non anglaise;488;plaque, garde-boue;PLAQUE, GARDE-BOUE
+Colonne Anglais en minuscules ou non anglaise;489;roue avant;ROUE AVANT
+Colonne Anglais en minuscules ou non anglaise;490;roue arri�re;ROUE ARRIERE
+Colonne Anglais en minuscules ou non anglaise;491;faisceau de c�bles;FAISCEAU DE CABLES
+Colonne Anglais en minuscules ou non anglaise;492;ma�tre cylindre de frein;MAITRE CYLINDRE DE FREIN AVANT
+Colonne Anglais en minuscules ou non anglaise;494;�trier de frein avant;ETRIER DE FREIN AVANT
+Colonne Anglais en minuscules ou non anglaise;495;�trier de frein arri�re;ETRIER DE FREIN ARRIERE
+Colonne Anglais en minuscules ou non anglaise;496;�clairage;ECLAIRAGE
+Colonne Anglais en minuscules ou non anglaise;498;filtre � charbon actif;FILTRE A CHARBON ACTIF
+Colonne Anglais en minuscules ou non anglaise;500;syst�me antiblocage;SYSTEME ANTIBLOCAGE
+Colonne Anglais en minuscules ou non anglaise;514;Other;AUTRE

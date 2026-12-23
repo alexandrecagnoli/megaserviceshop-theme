@@ -1,0 +1,329 @@
+﻿Id;Anglais;Français
+62;FRONT FORK, TRIPLE CLAMP;Fourche, té de fourche
+63;FRONT FORK DISASSEMBLE;Fourche, détaillé
+64;HANDLEBAR, CONTROLS;Guidon, leviers
+65;FRAME;Cadre
+66;SIDE- CENTER STAND;Béquille latérale / centrale
+67;SHOCK ABSORBER;Amortisseur arrière
+68;SHOCK ABSORBER DISASSEMBLED ;Amortisseur arrière détaillé
+69;SWING ARM;Bras oscillant
+70;EXHAUST SYSTEM;Échappement
+71;AIR FILTER;Filtre à air
+72;TANK, SEAT, COVER;Réservoir, selle, plastique
+73;FUEL PUMP;Pompe injection
+74;MASK, FENDERS;Tête de fourche, garde boue avant
+76;DECAL;Kit déco
+77;FRONT WHEEL;Roue avant
+78;REAR WHEEL;Roue arrière
+79;WIRING HARNESS;Câblage
+80;HAND BRAKE CYLINDER;Maître cylindre de frein avant
+81;REAR BRAKE CONTROL;Commande de frein arrière
+82;BRAKE CALIPER FRONT;Étrier de frein avant
+83;BRAKE CALIPER REAR;Étrier de frein arrière
+84;LIGHTING SYSTEM;Éclairage
+85;INSTRUMENTS / LOCK SYSTEM;Tableau de bord, contacteur à clé
+86;ACCESSORIES KIT;Kit accessoire
+87;WP SHIMS FOR SETTING;Settings de fourche
+88;ENGINE CASE;Carter moteur
+89;CLUTCH COVER;Carter embrayage
+90;BALANCER SHAFT;Balancier équilibrage
+91;CYLINDER;Cylindre
+92;CRANKSHAFT, PISTON;Vilebrequin, piston
+109;MONOSHOCK;Amortisseur arrière
+110;MONOSHOCK DISASSEMBLED;Amortisseur arrière détaillé
+111;AIR FILTER BOX;Boîte à air
+112;MASK, FENDER;Tête de fourche, garde de boue
+113;FORK;Fourche
+114;HANDLEBAR CLAMP;Pontet de guidon
+117;SHOCK ABSORBER DISASSEMBLED;Amortisseur arrière détaillé
+118;SIDE / CENTER STAND;Béquille latérale, centrale
+119;ENGINE GUARD;Protection moteur
+120;THROTTLE BODY;Corps injection
+121;ELECTRIC STARTER;Démarreur
+122;IGNITION SYSTEM;Allumage
+123;LUBRICATING SYSTEM;Circuit de lubrification
+124;TIMING DRIVE;Chaîne de distribution
+125;CYLINDER HEAD;Culasse
+126;VALVE DRIVE;Soupapes
+127;COOLING SYSTEM;Circuit de refroidissement
+128;WATER PUMP;Pompe à eau
+129;SHIFTING MECHANISM;Mécanisme de vitesse
+130;KICK STARTER;Kick démarreur
+131;TRANSMISSION II - COUNTERSHAFT;Arbre secondaire de transmission
+132;TRANSMISSION I - MAIN SHAFT;Arbre primaire de transmission
+133;CLUTCH;Embrayage
+134;EXHAUST CONTROL;Valve échappement
+135;REED VALVE CASE;Boîte à clapets
+136;CYLINDER, CYLINDER HEAD;Cylindre, culasse
+137;INSTRUMENTS, LOCK SYSTEM;Tableau de bord, neiman
+138;LIGHTNING SYSTEM;Système éclairage
+139;BATTERY;Batterie
+140;MONO SHOCK DISSASSEMBLED;Amortisseur arrière détaillé
+141;MONO SHOCK;Amortisseur arrière
+142;SIDE STAND;Béquille latérale
+143;FRONT FORK DISSASSEMBLED;Fourche détaillée
+144;SECUNDARY AIR SYSTEM SLS;Système recyclage des gaz SLS
+145;DIAGNOSTIC TOOL;Outil de diagnostic
+146;TRANSMISSION II - COUNTER SHAF;Arbre secondaire de transmission
+147;CYLINDER HEAD REAR;Culasse arrière
+148;CYLINDER HEAD FRONT;Culasse avant
+149;IGNITON SYSTEM;Allumage
+150;ELCTRIC STARTER;Démarreur électrique
+151;FRONT FORK;Fourche
+152;SIDE-, CENTERSTAND;Béquille latérale, centrale
+153;SHOCK ABSORBER DISSASSEMBLED;Amortisseur arrière détaillé
+154;TANK, SITZBANK, VERKLEIDUNG;Réservoir, selle, plastique
+155;HAND BREAK CYLINDER;Maître cylindre embrayage
+156;INSTRUMENTS / LOCKSYSTEM;Tableau de bord, neiman
+157;REAR BREAK CONTROL;Maître cylindre de frein arrière
+158;BATTERY BOX;Compartiment batterie
+159;SHIFTING LEVER;Levier de vitesse
+160;TRIPLE CLAMP, FRONT FORK;Tés de fourche, fourche
+161;BRAKE SYSTEM FRONT;Étrier de frein avant
+162;BRAKE SYSTEM REAR;Étrier de frein arrière
+163;MASK, SPOILER;Tête de fourche, garde boue avant
+164;DRIFT VALVE;Soupape
+165;SHIFTING MECHNISM;Mécanisme de vitesse
+166;AUSPUFFANLAGE;Échappement
+167;VALVE DRIFE;Soupape
+168;FRAME. SUBFRAME;Cadre, boucle arrière
+169;SPECIAL TOOLS;Outils spéciaux
+170;REED VALVE HOUSING;Boîte à clapets
+171;HANDLEBAR, INSTRUMENTS;Guidon, tableau de bord
+172;AIR BOX FILTER;Boîte à air
+173;REAR BREKA CONTROL;Maître cylindre de frein arrière
+174;MASC, FENDER;Tête de fourche, garde boue avant
+175;BRAKE CALPIER REAR;Étrier de frein arrière
+176;MONOSHOCK DISSASSEMBLED;Amortisseur arrière détaillé
+177;EXHAUST MANIFOLD;Collecteur échappement
+178;OIL SCREEN;Crépine huile
+179;TANKPAD;Protection de réservoir
+180;FRONT FORK DISASSEBLED;Fourche détaillée
+181;BRAKE CALIPER;Étrier frein arrière
+182;LIGHTNING SYSTEM RIGHT TRAFFIC;Éclairage
+183;SIDE- CENTERSTAND;Béquille latérale, centrale
+184;FRONT FORK DISASSEBLED;Fourche détaillée
+185;ELECTRO STARTER;Démarreur
+187;SHIFT MECHANISM;Mécanisme de vitesse
+188;SECUNDARY AIR SYSTEM;Système de recyclage des gaz
+189;TANK, SEAT;Réservoir, selle
+190;FRAME, SUBFRAME;Cadre, sous cadre
+191;TANK, SEAT, COVERS;Réservoir, selle, plastique
+192;BREAK CALIPER REAR;Étrier frein arrière
+193;FRONT SECTION;Section avant
+194;INSTRUMENTS/LOCK SYSTEM;Tableau de bord, contacteur à clé
+195;BREAK CALIPER FRONT;Étrier frein avant
+196;SHOCK ABS. REAR DISASSEMBLED;Amortisseur arrière détaillé
+197;AMORTIESSEUR AR DETAILLE;Amortisseur arrière détaillé
+198;SHOCK ABS. FRONT DISASSEMBLED;Amortisseur avant détaillé
+199;HANDLEBARS, CONTROLS;Guidon, leviers
+200;CARBURETOR;Carburateur
+201;MASC, FENDERS;Tête de fourche, garde boue avant
+202;COCKPIT SUPPORT, SPEEDOMETER;Support compteur, compteur
+203;SIDE AND CENTER STAND;Béquille latérale / centrale
+205;FRAME, SUB FRAME, ENGINE GUARD;Cadre, boucle arrière, sabot
+206;FORK LEGS;Bras de fourche
+207;TELESCOPIC FORK;Fourche télescopique
+208;CARTER D�EMBRAYAGE 950 SM;Carter embrayage
+209;SPEEDOMETER;Compteur
+210;MAINFOLD, SILENCER;Collecteur échappement
+211;MAINFOLD;Collecteur
+212;SWINGARM;Bras oscillant
+213;CENTER STAND;Béquille centrale
+214;FRAME, SUB FRAME;Cadre, boucle arrière
+215;WP SHIMS FOR SETTING;Settings fourche
+216;ACCESSORIES KIT;Kit accessoires
+217;INSTRUMENTS / LOCK SYSTEM;Instruments / système de verrouillage
+218;LIGHTING SYSTEM;Éclairage
+219;BRAKE CALIPER REAR;Étrier frein arrière
+220;BRAKE CALIPER FRONT;Étrier frein avant
+221;REAR BRAKE CONTROL;Commande frein arrière
+222;HAND BRAKE CYLINDER;Commande de frein avant
+223;BATTERY;Batterie
+224;REAR WHEEL;Roue arrière
+225;FRONT WHEEL;Roue avant
+226;MASK, FENDERS;Tête fourche, garde boue
+227;FUEL PUMP;Pompe carburant
+228;TANK, SEAT;Réservoir, selle
+229;AIR FILTER;Filtre à air
+230;EXHAUST SYSTEM;Échappement
+231;SWING ARM;Bras oscillant
+232;SHOCK ABSORBER;Amortisseur arrière
+233;SIDE / CENTER STAND;Béquille latérale, centrale
+234;ENGINE GUARD;Protection moteur
+235;FRAME;Cadre
+236;HANDLEBAR, CONTROLE;Guidon levier
+237;FRONT FORK, TRIPLE CLAMP;Fourche, té de fourche
+238;ELECTRIC STARTER;Démarreur
+239;IGNITION SYSTEM;Allumage
+240;LUBRICATING SYSTEM;Circuit lubrification
+241;CYLINDER HEAD;Culasse
+242;TIMING DRIVE;Chaîne distribution
+243;VALVE DRIVE;Soupapes
+244;CARBON PIPE GUARD;Protection pot carbon
+245;TELEGABEL, GABELBR�CKE;Fourche
+246;TELEGABEL ZERLEGT;Fourche, détaillé
+247;LENKER, ARMATUREN;Guidon, levier
+248;RAHMEN, AUSLEGER;Cadre
+249;FEDERBEIN;Amortisseur arrière
+250;FEDERBEIN ZERLEGT;Amortisseur arrière détaillé
+251;VORDERRAD;Roue avant
+252;HINTERRAD;Roue arrière
+253;MASKE, KOTFL�GEL;Garde boue, tête de fourche
+254;LUFTFILTER;Filtre à air
+255;HANDBREMSZYLINDER;Commande de frein avant
+256;BEIPACK;Kit accessoire
+257;INGNITION SYSTEM;Allumage
+258;ACCESORIES KIT;Kit accessoires
+259;AIR BOX;Boîte à air
+261;CABLE HARNESS;Câblage
+262;FRONT FORK DISSASEMBLED;Fourche, détaillé
+263;FRONT FORK DISASSAMBLED;Fourche, détaillé
+264;FRONT FORK DISASSEMBLED;Fourche, détaillé
+265;GETRIEBE II - ABTRIEBSWELLE;Arbre secondaire de transmission
+266;TELEGABEL, GABELBR�CKE;Fourche, té de fourche
+267;FUSSBREMSBET�TIGUNG;Commande frein arrière
+268;INSTRUMENTS, LOCKING SYSTEM;Tableau de bord, neiman
+269;BRAK CALIPER FRONT;Étrier de frein avant
+270;ANTILOCK BRAKING SYSTEM ABS;Bloque ABS
+271;PRO LEVER LINKING;Biellette
+272;SIDE- / CENTER STAND;Béquille latérale / centrale
+273;SIDE/ CENTER STAND;Béquille latérale / centrale
+274;ELECTROSTARTER;Démarreur
+277;CARBURETTOR;Carburateur
+278;THROTTLE BODY;Corps de papillon
+279;SPECIAL TOOLS ENGINE LC8;Outils spéciaux moteur LC8
+280;ENGINE CASE LC8;Carter moteur LC8
+281;CRANKSHAFT, PISTON LC8;Piston embiellage LC8
+282;BALANCER SHAFT LC8;Balancier équilibrage LC8
+283;CYLINDER LC8;Cylindre LC8
+284;CLUTCH COVER LC8;Couvercle embrayage LC8
+285;CARBORATOR LC8;Carburateur LC8
+286;CLUTH LC8;Embrayage LC8
+287;SHIFT MECHANISM LC8;Mécanisme de sélection LC8
+288;LUBRICATION SYSTEM LC8;Système de lubrification LC8
+289;CYLINDER HEAD FRONT LC8;Culasse avant LC8
+290;VALVE DRIVE LC8;Soupape LC8
+291;TIMING DRIVE LC8;Distribution LC8
+292;CYLINDER HEAD REAR LC8;Culasse arrière LC8
+293;IGNINTION SYSTEM LC8;Système allumage LC8
+294;ELECTRIC STARTER LC8;Démarreur électrique LC8
+295;SAS LC8;SAS LC8
+296;LINKING;Biellettes
+297;FRONT BRAKE SYSTEM;Système freinage avant
+298;REAR BRAKE SYSTEM;Système freinage arrière
+299;SPARE CONNECTORS;Connecteurs de rechange
+300;SHIFT LEVER;Sélecteur de vitesse
+301;ENGINE CAS;Carter moteur
+302;MONOSHOC;Amortisseur
+303;LINKIN;Biellettes
+304;SWING AR;Bras oscillant
+305;TANK, SEA;Réservoir selle
+306;FUEL PUM;Pompe à essence
+307;MASK, FENDE;Carénage garde boue
+308;DECA;Autocollant
+309;WIRING HARNES;Circuit électrique
+311;CYLINDER HEA;Cylindre avant
+312;TIMING DRIV;Distribution
+313;VALVE DRIV;Soupape
+314;SECONDARY AIR SYSTEM SAS;Système air secondaire SAS
+315;CLUTCH COVE;Carter embrayage
+316;CYLINDE;Cylindre
+317;FRAM;Cadre
+318;SIDE / CENTER STAN;Béquille latérale centrale
+319;SHOCK ABSORBE;Amortisseur
+320;TANK, SEAT, COVE;Réservoir selle carénage
+321;BRAKE SYSTEM FRON;Système freinage avant
+322;BRAKE SYSTEM REA;Système freinage arrière
+323;INSTRUMENTS / LOCK SYSTE;Commande bouton contacteur
+324;LIGHTING SYSTE;Système éclairage
+325;CLUTCH COVE;Carter embrayage
+326;BALANCER SHAF;Balancier équilibrage
+327;CYLINDE;Cylindre
+328;CRANKSHAFT, PISTO;Vilebrequin piston
+329;TRANSMISSION I - MAIN SHAF;Arbre transmission primaire
+330;TRANSMISSION II - COUNTERSHAF;Arbre transmission secondaire
+331;WATER PUM;Pompe à eau
+332;COOLING SYSTE;Système de refroidissement
+333;CARBURATOR;Carburateur
+334;ATTACHMENT PARTS;Pièces spéciales rally
+335;EXHAUST PIPE;Système échappement
+336;ANTI-SKID SYSTEM ABS;Système anti blocage ABS
+337;SIDE-, CENTER STAND;Béquille centrale latérale
+338;SWINGARM, MONOSHOCK;Bras oscillant amortisseur
+339;SEPERATE ENCLOSURE;Accessoires
+340;EVAPORATIVE CANISTER;Boîte système évaporation
+341;SUBFRAME;Boucle arrière
+342;TRIM REAR;Carénage arrière
+343;SIDE TRIM;Carénage latéral
+344;CONVERSION KIT;Kit conversion piste
+345;Special tools (engine);Outillage spécial moteur
+346;MAIN SILENCER;Silencieux
+347;REAR BRAKE CALIPER;Étrier de frein arrière
+348;FRONT BRAKE CALIPER;Étrier de frein avant
+349;FRONT BRAKE CONTROL;Maître cylindre de frein avant
+350;FRONT BRAKE CALIPER ;Étrier de frein avant
+351;COVER;Carénage
+446;fourche téléscopique, té de fourche;Fourche, té de fourche
+447;fourche téléscopique;Fourche, détaillé
+448;sabot;Sabot
+449;kit déco;Kit déco
+450;roue arrière;Roue arrière
+451;faisceau de câbles;Faisceau et câbles
+452;maître cylindre de frein;Maître cylindre de frein avant
+453;étrier de frein avant;Étrier de frein avant
+454;étrier de frein arrière;Étrier de frein arrière
+455;couvercle d�embrayage;Couvercle embrayage
+456;corps du clapet d'�tranglement;Corps d'injection
+457;d�marreur �lectrique;Démarreur électrique
+458;syst�me de allumage;Système d'allumage
+459;syst�me de lubrification;Système de lubrification
+460;culasse arri�re;Culasse arrière
+461;syst�me de refroidissement;Système de refroidissement
+462;pompe � eau;Pompe à eau
+463;m�canisme de s�lection;Mécanisme de sélection
+464;bo�te de vitesse II - arbre de sortie;Boîte de vitesse II - arbre secondaire
+465;bo�te de vitesse I - arbre primaire;Boîte de vitesse I - arbre primaire
+466;syst�me d'air secondaire;Système d'air secondaire
+467;arbre d'�quilibrage;Arbre d'équilibrage
+468;couvercle d�embrayage;Couvercle d'embrayage
+469;cylindre;Cylindre
+470;carter moteur;Carter moteur
+471;vilebrequin,  piston;Vilebrequin, piston
+472;embrayage;Embrayage
+473;m�canisme de commande;Mécanisme de commande
+475;culasse avant;Culasse avant
+476;fourche t�l�scopique, t� de fourche;Fourche télescopique, té de fourche
+477;fourche t�l�scopique;Fourche télescopique
+478;guidon, armatures;Guidon, armature
+479;cadre;Cadre
+480;b�quille lat�rale /  b�quille centrale;Béquille latérale et/ou centrale
+482;articulation de l'amortisseur Pro Lever;Système biellette amortisseur
+483;bras oscillant;Bras oscillant
+484;syst�me d'echappement;Système d'échappement
+485;filtre � air;Filtre à air, boîtier
+486;R�SERVOIR, SELLE;Réservoir, selle
+487;pompe � essence;Pompe à essence
+488;plaque, garde-boue;Plaque, garde-boue
+489;roue avant;Roue avant
+490;roue arri�re;Roue arrière
+491;faisceau de c�bles;Faisceau de câbles
+492;ma�tre cylindre de frein;Maître cylindre de frein avant
+493;SYST�ME DE FREIN ARRI�RE;Système de frein arrière
+494;�trier de frein avant;Étrier de frein avant
+495;�trier de frein arri�re;Étrier de frein arrière
+496;�clairage;Éclairage
+497;INSTRUMENTS / SYST�ME DE VERROUILLAGE;Instruments / système de verrouillage
+498;filtre � charbon actif;Filtre à charbon actif
+499;PI�CES JOINTES;Pièces jointes
+500;syst�me antiblocage;Système antiblocage
+501;TECHNIC INFORMATION STICKER;Autocollant information technique
+509;EVAPORATIVE CANISTER;Cartouche évaporation
+510;FOOTPEGS;Repose pied
+511;CLUTCH CONTROL;Commande d'embrayage
+512;FUEL DISTRIBUTOR;Distributeur de carburant
+513;ENGINE VENT;Ventilation moteur
+514;Other;Autre
+518;ACCESSORY PACK;Pack accessoire
+519;RIDER ASSISTANCE SYSTEM;Radar régulateur
+520;SIDE TRIM;Carénage latéral

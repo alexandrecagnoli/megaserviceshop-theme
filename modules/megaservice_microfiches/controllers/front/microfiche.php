@@ -50,7 +50,53 @@ class Megaservice_microfichesMicroficheModuleFrontController extends ModuleFront
             Tools::redirect('index.php?controller=404');
         }
 
+        $this->redirectToCanonicalSlug();
+
         parent::init();
+    }
+
+    /**
+     * 301 vers l'adresse canonique quand le slug demandé n'est pas celui du
+     * titre actuel : anciennes adresses anglaises, titres provisoires, slug
+     * inventé, adresse sans slug. La planche est résolue par son numéro (stable),
+     * le slug n'est que cosmétique : un titre renommé plus tard ne casse donc
+     * aucune adresse déjà indexée.
+     *
+     * Sans boucle : la cible est construite avec exactement le slug attendu, que
+     * cette même comparaison accepte. Paramètres d'adresse conservés (pagination,
+     * filtres, suivi), hors paramètres de routage. Requêtes GET non-AJAX seules.
+     */
+    protected function redirectToCanonicalSlug()
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' || Tools::getValue('ajax')) {
+            return;
+        }
+        $name     = (string) ($this->microfiche->nom_fr ?: $this->microfiche->nom_constructeur);
+        $expected = Tools::str2url($name);
+        $given    = (string) Tools::getValue('slug', '');
+        if ($expected === '' || $given === $expected) {
+            return;
+        }
+
+        $url = $this->context->link->getModuleLink(
+            'megaservice_microfiches', 'microfiche',
+            ['id_microfiche' => (int) $this->microfiche->id, 'slug' => $expected]
+        );
+
+        // Paramètres de la requête d'origine (hors routage) : conservés tels quels.
+        $query = [];
+        parse_str((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_QUERY), $query);
+        foreach (['fc', 'module', 'controller', 'id_microfiche', 'slug', 'isolang', 'id_lang'] as $routing) {
+            unset($query[$routing]);
+        }
+        if ($query !== []) {
+            $url .= (strpos($url, '?') === false ? '?' : '&') . http_build_query($query);
+        }
+
+        header('HTTP/1.1 301 Moved Permanently');
+        header('Location: ' . $url);
+        header('Cache-Control: no-cache');
+        exit;
     }
 
     public function initContent()
