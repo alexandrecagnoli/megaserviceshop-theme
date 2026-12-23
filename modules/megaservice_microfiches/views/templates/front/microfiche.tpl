@@ -48,9 +48,12 @@
           <img class="ms-pdp__image" src="{$ms_microfiche.image_url}" alt="{$ms_microfiche.display_name|escape:'html'}"
                onerror="this.closest('.ms-pdp__image-wrap').classList.add('is-broken');this.style.display='none';">
           {foreach from=$ms_hotspots item=h}
-            <button type="button" class="ms-pdp__dot{if $h.has_product} is-linked{/if}"
+            {* Couleur de la pastille = état de la pièce (commandable ou non), visible
+               sans cliquer ; l'infobulle donne le nom et le prix. *}
+            <button type="button" class="ms-pdp__dot{if $h.has_product} is-linked{/if} ms-pdp__dot--{$h.state}{if $h.has_product && ($h.can_add || $h.needs_choice)} is-orderable{/if}"
                     style="left:{$h.pos_left|string_format:'%.3f'}%;bottom:{$h.pos_bottom|string_format:'%.3f'}%;"
-                    data-hotspot="{$h.id_hotspot}" aria-label="{$h.article_label|escape:'html'}">
+                    data-hotspot="{$h.id_hotspot}" aria-label="{$h.article_label|escape:'html'}"
+                    title="{$h.sequence_number} — {$h.article_label|escape:'html'}{if $h.has_product && $h.price} — {$h.price}{/if}">
               {$h.sequence_number}
             </button>
           {/foreach}
@@ -79,28 +82,30 @@
                   <span class="ms-pdp__part-name">{$h.article_label|escape:'html'}</span>
                   <span class="ms-pdp__part-ref">{l s='Réf' d='Modules.Megaservicemicrofiches.Shop'} : {$h.article_ref|escape:'html'}</span>
                   {if $h.has_product}
-                    <span class="ms-pdp__part-stock {if $h.available}is-available{else}is-unavailable{/if}">
-                      {if $h.available}{l s='Disponible' d='Modules.Megaservicemicrofiches.Shop'}{else}{l s='Sur commande' d='Modules.Megaservicemicrofiches.Shop'}{/if}
-                    </span>
+                    {* Libellés et délais communs à tout le site (thème _partials/ms-availability.tpl). *}
+                    {include file='_partials/ms-availability.tpl' msA=$h.avail mode='compact'}
                   {else}
-                    <span class="ms-pdp__part-stock is-soon">{l s='Bientôt disponible' d='Modules.Megaservicemicrofiches.Shop'}</span>
+                    {* Référence sans produit au catalogue (absente du fichier constructeur) :
+                       hors périmètre commandable — état « Non disponible » du CDC §5.4. *}
+                    {include file='_partials/ms-availability.tpl' msA=['state' => 'not_sellable', 'reason' => 'absent'] mode='compact'}
                   {/if}
                 </div>
 
                 {if $h.has_product}
                   <div class="ms-pdp__part-buy">
-                    <span class="ms-pdp__part-price">{$h.price}</span>
-                    {if $h.available}
+                    {* Pas de prix sans disponibilité : prix masqué quand la fiche le masque. *}
+                    {if $h.price}<span class="ms-pdp__part-price">{$h.price}</span>{/if}
+                    {if $h.can_add}
                       {* Form AJAX : intercepté par app.js (.js-ajax-add-to-cart) →
-                         ajout sans rechargement + ouverture du panneau panier latéral.
-                         Quantité bornée au stock réel (max_qty) → jamais d'erreur panier. *}
+                         ajout sans rechargement + ouverture du panneau panier latéral ;
+                         la page, sa position et les autres pièces restent en place. *}
                       <form class="ms-pdp__part-form js-ajax-add-to-cart" method="post" action="{$h.add_to_cart_url}">
                         <input type="hidden" name="token" value="{$ms_cart_token}">
                         <input type="hidden" name="id_product" value="{$h.id_product}">
                         <input type="hidden" name="id_product_attribute" value="{$h.id_product_attribute}">
                         <label class="ms-pdp__part-qty">
-                          <span class="ms-pdp__part-qty-label">{l s='Qté recommandée' d='Modules.Megaservicemicrofiches.Shop'}</span>
-                          <select name="qty">
+                          <span class="ms-pdp__part-qty-label">{l s='Qté' d='Modules.Megaservicemicrofiches.Shop'}</span>
+                          <select name="qty" aria-label="{l s='Quantité' d='Modules.Megaservicemicrofiches.Shop'}">
                             {for $i=1 to $h.max_qty}
                               <option value="{$i}"{if $i == $h.default_qty} selected{/if}>{$i}</option>
                             {/for}
@@ -108,10 +113,10 @@
                         </label>
                         <button type="submit" class="ms-pdp__part-add">{l s='Ajouter au panier' d='Modules.Megaservicemicrofiches.Shop'}</button>
                       </form>
-                    {else}
-                      {* Hors stock : pas d'ajout panier (décision client) — parcours
-                         alternatif à venir (devis / nous consulter). *}
-                      <span class="ms-pdp__part-oncommand">{l s='Sur commande' d='Modules.Megaservicemicrofiches.Shop'}</span>
+                    {elseif $h.needs_choice}
+                      {* Plusieurs déclinaisons : choix sur la fiche, jamais d'ajout de
+                         la déclinaison par défaut (décision du 24/12/2026). *}
+                      <a class="ms-pdp__part-add ms-pdp__part-add--choose" href="{$h.product_url}">{l s='Choisir sur la fiche' d='Modules.Megaservicemicrofiches.Shop'}</a>
                     {/if}
                   </div>
                 {else}
