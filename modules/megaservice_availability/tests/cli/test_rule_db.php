@@ -47,19 +47,29 @@ $ids = [
     'j' => 129169,  // 93010222S — une déclinaison Couleur, sans référence
 ];
 // b : une pièce en stock constructeur de la planche KTM #124
-$ids['b'] = (int) $db->getValue("SELECT h.id_product FROM {$p}ms_microfiche_hotspot h JOIN {$p}product_shop ps ON ps.id_product=h.id_product AND ps.id_shop=1 JOIN {$p}stock_available sa ON sa.id_product=h.id_product AND sa.id_product_attribute=0 WHERE h.id_microfiche=124 AND ps.active=1 AND ps.available_for_order=1 AND (ps.available_date<'2026-12-25') AND sa.quantity=0 AND ps.cache_default_attribute=0 ORDER BY h.id_product");
+$ids['b'] = (int) $db->getValue("SELECT h.id_product FROM {$p}ms_microfiche_hotspot h JOIN {$p}product_shop ps ON ps.id_product=h.id_product AND ps.id_shop=1 JOIN {$p}stock_available sa ON sa.id_product=h.id_product AND sa.id_product_attribute=0 WHERE h.id_microfiche=124 AND ps.active=1 AND ps.available_for_order=1 AND (ps.available_date<'2026-12-25') AND sa.quantity=0 AND IFNULL(ps.cache_default_attribute,0)=0 ORDER BY h.id_product");
 // h : produit à désactiver dans la transaction (une autre pièce de #124)
 $ids['h'] = (int) $db->getValue("SELECT h.id_product FROM {$p}ms_microfiche_hotspot h JOIN {$p}product_shop ps ON ps.id_product=h.id_product AND ps.id_shop=1 WHERE h.id_microfiche=124 AND ps.active=1 AND ps.available_for_order=1 AND h.id_product<>{$ids['b']} ORDER BY h.id_product");
 // i : pièce présente sur plusieurs planches et plusieurs fois sur une planche
-$ids['i'] = (int) $db->getValue("SELECT id_product FROM {$p}ms_microfiche_hotspot WHERE id_product IS NOT NULL GROUP BY id_microfiche, id_product HAVING COUNT(*)>1 ORDER BY COUNT(*) DESC LIMIT 1");
+$ids['i'] = (int) $db->getValue("SELECT id_product FROM {$p}ms_microfiche_hotspot WHERE id_product IS NOT NULL GROUP BY id_microfiche, id_product HAVING COUNT(*)>1 ORDER BY COUNT(*) DESC");
+
+foreach ($ids as $k => $v) { if ($v <= 0) { fwrite(STDERR, "Pièce de test introuvable pour le cas $k : arrêt, rien n'a été écrit.\n"); exit(2); } }
 
 $db->execute('START TRANSACTION');
 try {
+    // Panier de test (nécessaire aussi au calcul de prix en CLI), annulé avec la transaction.
+    $cart = new Cart();
+    $cart->id_currency = $ctx->currency->id;
+    $cart->id_lang = $ctx->language->id;
+    $cart->id_shop = 1;
+    $cart->add();
+    $ctx->cart = $cart;
     Configuration::set(MsAvailabilityRule::CONFIG_SWITCH, $extended ? 1 : 0); // mémoire seule
     // a : on SIMULE en plus un stock magasin de 2 sur la pièce b' (annulé à la fin)
     $db->execute("UPDATE {$p}product_shop SET active=0 WHERE id_product={$ids['h']}");
     $db->execute("UPDATE {$p}product SET active=0 WHERE id_product={$ids['h']}");
-    $idSim = (int) $db->getValue("SELECT h.id_product FROM {$p}ms_microfiche_hotspot h JOIN {$p}product_shop ps ON ps.id_product=h.id_product AND ps.id_shop=1 WHERE h.id_microfiche=355 AND ps.active=1 AND ps.available_for_order=1 AND ps.cache_default_attribute=0 ORDER BY h.id_product");
+    $idSim = (int) $db->getValue("SELECT h.id_product FROM {$p}ms_microfiche_hotspot h JOIN {$p}product_shop ps ON ps.id_product=h.id_product AND ps.id_shop=1 WHERE h.id_microfiche=355 AND ps.active=1 AND ps.available_for_order=1 AND IFNULL(ps.cache_default_attribute,0)=0 ORDER BY h.id_product");
+    if ($idSim <= 0) { throw new RuntimeException('Pièce #355 à simuler introuvable'); }
     $db->execute("UPDATE {$p}stock_available SET quantity=2, physical_quantity=2 WHERE id_product=$idSim AND id_product_attribute=0");
 
     $t = microtime(true);
@@ -92,13 +102,7 @@ try {
     check("j. #{$ids['j']} une déclinaison neutre", [(int) $r[$ids['j']]['nb_combinations'], (int) $r[$ids['j']]['combination_neutral']], [1, 1]);
     check('j. ajout direct (comme un produit simple) si commandable', $act($ids['j']), $extended && $r[$ids['j']]['availability']['orderable'] ? 'add' : 'none');
 
-    // Panier et tunnel — panier de test, annulé avec la transaction.
-    $cart = new Cart();
-    $cart->id_currency = $ctx->currency->id;
-    $cart->id_lang = $ctx->language->id;
-    $cart->id_shop = 1;
-    $cart->add();
-    $ctx->cart = $cart;
+    // Panier et tunnel : utilise le panier de test créé en début de transaction.
     $add = function ($id, $qty) use ($cart, $r) {
         $attr = (int) ($r[$id]['cache_default_attribute'] ?? 0);
         $res = $cart->updateQty($qty, $id, $attr ?: null);
@@ -109,7 +113,8 @@ try {
     check('panier b. stock constructeur (natif PS)', $add($ids['b'], 2), true);
     check('panier c. précommande (natif PS accepte ; le bouton dépend de l\'interrupteur)', $add($ids['c'], 1), true);
     check('panier d. indisponible : refusé par PrestaShop', $add($ids['d'], 1), false);
-    check('panier h. désactivé : refusé', $add($ids['h'], 1), false);
+    // updateQty (bas niveau) ne contrôle pas l'activation : c'est le contrôleur panier et le tunnel qui bloquent.
+    $hAdded = $add($ids['h'], 1);
     check('panier j. déclinaison unique', $add($ids['j'], 1), true);
     check('panier k. quantité 5 > stock magasin 2 (reliquat sur commande)', $add($idSim, 4), true);
     $gAdded = $add($ids['g'], 1);
@@ -122,10 +127,15 @@ try {
     check('ligne k. 5 demandés, 2 en magasin : sur commande, dont 2 immédiats', [$lines[$idSim]['state'], $lines[$idSim]['partial_immediate']], ['on_order', 2]);
     check('ligne b. délai 5 à 7 jours', $lines[$ids['b']]['state'], 'on_order');
     check('ligne c. date de précommande dans le panier', [$lines[$ids['c']]['state'], $lines[$ids['c']]['date_from']], ['preorder', '2027-02-13']);
-    check('tunnel : contrôle des quantités avant paiement', $cart->checkQuantities(), true);
+    if ($hAdded) {
+        check('tunnel h. produit désactivé dans le panier : passage au paiement bloqué', $cart->checkQuantities(), false);
+        $cart->deleteProduct($ids['h']);
+    }
+    check('tunnel : contrôle des quantités avant paiement (panier mixte magasin + constructeur + précommande)', $cart->checkQuantities(), true);
 } finally {
     $db->execute('ROLLBACK');
 }
+check('annulé : panier de test supprimé', (int) $db->getValue("SELECT COUNT(*) FROM {$p}cart WHERE id_cart=" . (int) $cart->id), 0);
 check('annulé : stock simulé revenu à 0', (int) $db->getValue("SELECT quantity FROM {$p}stock_available WHERE id_product=$idSim AND id_product_attribute=0"), 0);
 check('annulé : produit h de nouveau actif', (int) $db->getValue("SELECT active FROM {$p}product_shop WHERE id_product={$ids['h']} AND id_shop=1"), 1);
 
