@@ -6,7 +6,19 @@
  *}
 <div class="product-image">
   <a href="{$product.url|escape:'htmlall':'UTF-8'}" tabindex="-1">
-    <img src="{$product.cover.bySize.cart_default.url|escape:'htmlall':'UTF-8'}" alt="{$product.name|escape:'htmlall':'UTF-8'}" class="img-fluid">
+    {* Sans photo : visuel par défaut PrestaShop (no_picture_image). *}
+    {if !empty($product.cover.bySize.cart_default.url)}
+      {assign var=msCartImg value=$product.cover.bySize.cart_default.url}
+    {elseif !empty($product.default_image.bySize.cart_default.url)}
+      {assign var=msCartImg value=$product.default_image.bySize.cart_default.url}
+    {elseif isset($urls.no_picture_image.bySize.cart_default.url)}
+      {assign var=msCartImg value=$urls.no_picture_image.bySize.cart_default.url}
+    {else}
+      {assign var=msCartImg value=''}
+    {/if}
+    {if $msCartImg}
+      <img src="{$msCartImg|escape:'htmlall':'UTF-8'}" alt="{$product.name|escape:'htmlall':'UTF-8'}" class="img-fluid" width="125" height="125" loading="lazy">
+    {/if}
   </a>
 </div>
 
