@@ -7,15 +7,10 @@
  * Un fichier par marque, COMPLET par construction (pas de delta).
  * Volumétrie : jusqu'à ~500 000 lignes (KTM).
  *
- * Stratégie : TRUNCATE & RELOAD par marque.
- *   DELETE WHERE marque = X, puis insertion en masse par paquets.
- * On lit le fichier en STREAMING (fgetcsv ligne à ligne) : jamais 500 k lignes
- * en mémoire. La normalisation d'une ligne est isolée (méthode pure) pour être
- * testable hors PrestaShop.
- *
- * Dédoublonnage : assuré par l'index UNIQUE (reference, id_moto_constructeur)
- * via INSERT IGNORE. Le nombre de doublons se déduit après coup (lignes valides
- * − lignes réellement en base), sans maintenir un set de 500 k clés en mémoire.
+ * Depuis la v1.1.0, l'écriture passe par MsMountabilityLots (lots, simulation,
+ * transaction, sauvegarde). L'ancien import (DELETE de la marque puis INSERT
+ * par paquets, sans transaction : une panne laissait la marque vide) est
+ * supprimé. Restent ici les normalisations pures, testées en CLI.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -24,14 +19,6 @@ if (!defined('_PS_VERSION_')) {
 
 class MsMountabilityImporter
 {
-    /** Lignes par requête d'insertion groupée. */
-    const CHUNK = 2000;
-
-    /**
-     * @param string $path   fichier CSV
-     * @param string $marque marque de rechargement (KTM / HQV / GG…)
-     * @return array<string,mixed> rapport d'exécution
-     */
     /**
      * Libellés rencontrés dans les fichiers constructeur → valeur du référentiel
      * `ms_moto.marque` (ENUM KTM / HQV / GASGAS).
@@ -69,86 +56,6 @@ class MsMountabilityImporter
         $key = preg_replace('/\s+/', ' ', $key);
 
         return isset(self::MARQUE_ALIASES[$key]) ? self::MARQUE_ALIASES[$key] : '';
-    }
-
-    public static function import($path, $marque)
-    {
-        $marque = self::normalizeMarque($marque);
-        $report = [
-            'marque'            => $marque,
-            'lines_read'        => 0,
-            'rejected_format'   => 0,
-            'valid'             => 0,
-            'loaded'            => 0,
-            'duplicates'        => 0,
-            'unresolved_refs'   => 0,
-            'distinct_serials'  => 0,
-            'resolved_serials'  => 0,
-            'motos_resolues'    => 0,
-            'unresolved_motos'  => 0,
-            'unresolved_moto_list' => [],
-        ];
-
-        if ($marque === '') {
-            $report['error'] = 'Marque manquante ou inconnue (attendu : KTM, HQV/Husqvarna, GASGAS).';
-            return $report;
-        }
-        $fh = @fopen($path, 'r');
-        if ($fh === false) {
-            $report['error'] = 'Fichier illisible.';
-            return $report;
-        }
-
-        $db  = Db::getInstance();
-        $now = date('Y-m-d H:i:s');
-
-        // Rechargement : on efface la marque avant de réinsérer.
-        $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'ms_mountability` WHERE `marque` = "' . pSQL($marque) . '"');
-
-        $buffer = [];
-        $first  = true;
-
-        while (($raw = fgetcsv($fh, 0, ';', '"', '')) !== false) {
-            // Ligne 1 = en-tête (reference;id_moto;marque). Détection tolérante
-            // au BOM UTF-8 et à la casse → jamais importée comme donnée.
-            if ($first) {
-                $first = false;
-                if (self::looksLikeHeader($raw)) {
-                    continue;
-                }
-            }
-
-            ++$report['lines_read'];
-
-            $row = self::normalizeRow($raw, $marque);
-            if ($row === null) {
-                ++$report['rejected_format'];
-                continue;
-            }
-            ++$report['valid'];
-
-            $buffer[] = '("' . pSQL($row['reference']) . '","' . pSQL($row['id_moto_constructeur'])
-                      . '","' . pSQL($row['marque']) . '","' . $now . '")';
-
-            if (count($buffer) >= self::CHUNK) {
-                self::flush($db, $buffer);
-                $buffer = [];
-            }
-        }
-        if (!empty($buffer)) {
-            self::flush($db, $buffer);
-        }
-        fclose($fh);
-
-        // Lignes réellement en base pour cette marque (l'index UNIQUE a dédoublonné).
-        $report['loaded']     = (int) $db->getValue(
-            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'ms_mountability` WHERE `marque` = "' . pSQL($marque) . '"'
-        );
-        $report['duplicates'] = max(0, $report['valid'] - $report['loaded']);
-
-        self::countUnresolved($db, $marque, $report);
-
-        return $report;
     }
 
     /**
@@ -230,77 +137,5 @@ class MsMountabilityImporter
     private static function stripBom($s)
     {
         return strncmp((string) $s, "\xEF\xBB\xBF", 3) === 0 ? substr((string) $s, 3) : (string) $s;
-    }
-
-    /** Insertion groupée (IGNORE : l'index UNIQUE absorbe les doublons intra-fichier). */
-    private static function flush(Db $db, array $buffer)
-    {
-        $db->execute(
-            'INSERT IGNORE INTO `' . _DB_PREFIX_ . 'ms_mountability`
-                (`reference`, `id_moto_constructeur`, `marque`, `date_add`)
-             VALUES ' . implode(',', $buffer)
-        );
-    }
-
-    /**
-     * Diagnostic post-import.
-     *
-     * Un serial est « résolu » s'il figure dans ms_moto_serial. L'indicateur qui
-     * compte reste `motos_resolues` : le nombre de MOTOS distinctes qui
-     * s'allument. Depuis que la table fille porte tous les serials d'un modèle,
-     * un serial non résolu n'est plus une variante écartée par la déduplication :
-     * c'est un serial absent du CSV motos (modèle d'un autre marché, ancien
-     * millésime, export motos plus ancien que le fichier de montabilité). Le
-     * détail (plafonné à 200) sert à repérer un vrai trou.
-     */
-    private static function countUnresolved(Db $db, $marque, array &$report)
-    {
-        $m    = pSQL($marque);
-        $cTbl = _DB_PREFIX_ . 'ms_mountability';
-        $sTbl = _DB_PREFIX_ . MsMountability::SERIAL_TABLE;
-
-        $report['unresolved_refs'] = (int) $db->getValue(
-            'SELECT COUNT(DISTINCT c.`reference`)
-             FROM `' . $cTbl . '` c
-             LEFT JOIN `' . _DB_PREFIX_ . 'product` p            ON p.`reference` = c.`reference`
-             LEFT JOIN `' . _DB_PREFIX_ . 'product_attribute` pa ON pa.`reference` = c.`reference`
-             WHERE c.`marque` = "' . $m . '"
-               AND p.`id_product` IS NULL AND pa.`id_product_attribute` IS NULL'
-        );
-
-        $report['distinct_serials'] = (int) $db->getValue(
-            'SELECT COUNT(DISTINCT `id_moto_constructeur`) FROM `' . $cTbl . '`
-             WHERE `marque` = "' . $m . '"'
-        );
-
-        // Serials du fichier rattachés à une moto via ms_moto_serial (numérateur du taux).
-        $report['resolved_serials'] = (int) $db->getValue(
-            'SELECT COUNT(DISTINCT c.`id_moto_constructeur`)
-             FROM `' . $cTbl . '` c
-             INNER JOIN `' . $sTbl . '` s ON s.`serial` = c.`id_moto_constructeur`
-             WHERE c.`marque` = "' . $m . '"'
-        );
-
-        // Le vrai indicateur : motos distinctes réellement allumées.
-        $report['motos_resolues'] = (int) $db->getValue(
-            'SELECT COUNT(DISTINCT s.`id_moto`)
-             FROM `' . $cTbl . '` c
-             INNER JOIN `' . $sTbl . '` s ON s.`serial` = c.`id_moto_constructeur`
-             WHERE c.`marque` = "' . $m . '"'
-        );
-
-        // Total réel de serials non résolus (non plafonné).
-        $report['unresolved_motos'] = max(0, $report['distinct_serials'] - $report['resolved_serials']);
-
-        // Détail plafonné (les plus fréquents d'abord) pour repérer un vrai trou.
-        $report['unresolved_moto_list'] = $db->executeS(
-            'SELECT c.`id_moto_constructeur`, COUNT(*) AS nb
-             FROM `' . $cTbl . '` c
-             LEFT JOIN `' . $sTbl . '` s ON s.`serial` = c.`id_moto_constructeur`
-             WHERE c.`marque` = "' . $m . '" AND s.`id_moto` IS NULL
-             GROUP BY c.`id_moto_constructeur`
-             ORDER BY nb DESC
-             LIMIT 200'
-        ) ?: [];
     }
 }

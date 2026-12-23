@@ -1,0 +1,77 @@
+{#
+  Onglet « Montabilité » — liste des motos compatibles, chargée à la demande
+  (jusqu'à 2 000 motos-années sur certains produits : on n'alourdit pas la fiche).
+#}
+{% if ms.rows > 0 %}
+<div class="ms-mount-admin-list mt-3" id="ms-mount-admin-list"
+     data-url="{{ ms_url }}" data-csrf="{{ ms_csrf }}" data-product="{{ ms.id_product }}">
+  <button type="button" class="btn btn-outline-secondary js-ms-load">
+    Afficher les motos compatibles ({{ ms.motos|number_format(0, ',', ' ') }})
+  </button>
+  <div class="js-ms-result mt-3" hidden>
+    <input type="search" class="form-control js-ms-search mb-2" placeholder="Filtrer : marque, modèle, année, référence…">
+    <p class="small text-muted js-ms-count"></p>
+    <div style="max-height:480px;overflow:auto">
+      <table class="table table-sm">
+        <thead><tr><th>Marque</th><th>Modèle</th><th>Type</th><th>Années</th><th>Référence(s)</th></tr></thead>
+        <tbody class="js-ms-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="js-ms-msg text-danger"></p>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('ms-mount-admin-list');
+  if (!root || root.dataset.bound) { return; }
+  root.dataset.bound = '1';
+  var btn = root.querySelector('.js-ms-load');
+  var box = root.querySelector('.js-ms-result');
+  var body = root.querySelector('.js-ms-body');
+  var count = root.querySelector('.js-ms-count');
+  var msg = root.querySelector('.js-ms-msg');
+  var search = root.querySelector('.js-ms-search');
+  var esc = function (s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
+
+  btn.addEventListener('click', function () {
+    btn.disabled = true;
+    btn.textContent = 'Chargement…';
+    var fd = new FormData();
+    fd.append('msm_ajax', 'product_motos');
+    fd.append('msm_csrf', root.dataset.csrf);
+    fd.append('id_product', root.dataset.product);
+    fetch(root.dataset.url, { method: 'POST', body: fd, credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { throw new Error(r.error || 'erreur'); }
+        body.innerHTML = r.motos.map(function (m) {
+          var key = (m.marque + ' ' + m.model + ' ' + m.type + ' ' + m.years + ' ' + m.refs).toLowerCase();
+          return '<tr data-k="' + esc(key) + '"><td>' + esc(m.marque) + '</td><td>' + esc(m.model) + '</td><td>' + esc(m.type)
+            + '</td><td>' + esc(m.years) + '</td><td><code>' + esc(m.refs) + '</code></td></tr>';
+        }).join('');
+        count.textContent = r.motos.length + ' modèle(s)';
+        box.hidden = false;
+        btn.hidden = true;
+      })
+      .catch(function (e) {
+        btn.disabled = false;
+        btn.textContent = 'Réessayer';
+        msg.textContent = 'Chargement impossible : ' + e.message;
+      });
+  });
+
+  search.addEventListener('input', function () {
+    var q = search.value.trim().toLowerCase();
+    var n = 0;
+    body.querySelectorAll('tr').forEach(function (tr) {
+      var show = !q || tr.getAttribute('data-k').indexOf(q) !== -1;
+      tr.hidden = !show;
+      if (show) { n++; }
+    });
+    count.textContent = n + ' modèle(s)';
+  });
+  // Empêche « Entrée » dans le filtre d'enregistrer la fiche produit.
+  search.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
+})();
+</script>
+{% endif %}
