@@ -228,7 +228,7 @@ class MsAvailabilityRule
              LEFT JOIN ' . $p . 'product_lang pl ON pl.id_product = ps.id_product AND pl.id_lang = ' . $lang . ' AND pl.id_shop = ' . $shop . '
              LEFT JOIN ' . $p . 'category_lang cl ON cl.id_category = ps.id_category_default AND cl.id_lang = ' . $lang . ' AND cl.id_shop = ' . $shop . '
              LEFT JOIN ' . $p . 'stock_available sa ON sa.id_product = ps.id_product
-                    AND sa.id_product_attribute = ps.cache_default_attribute AND sa.id_shop IN (0, ' . $shop . ')
+                    AND sa.id_product_attribute = IFNULL(ps.cache_default_attribute, 0) AND sa.id_shop IN (0, ' . $shop . ')
              LEFT JOIN (
                  SELECT pa0.id_product, COUNT(*) AS nb,
                         MIN(pa0.reference = "" AND pas0.price = 0 AND pas0.weight = 0) AS neutral
