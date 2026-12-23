@@ -848,6 +848,8 @@ Appelé avec deux propriétés — `@include transition(background, color)` — 
 
 **Mise à jour 18/12/2026 — droits G8 (phase 1 faite, phase 2 en attente)** : G8 signale qu'il manque `ps_attribute_lang` et `ps_product_attribute_combination` en lecture ; la liste du 15/12 avait 17 tables au lieu des 19 de la matrice. Installation G8 constatée comme passée (tables `ps_lien`, `ps_sync_shopG8_log`, colonnes `g7`/`client_g7`), aucune option souscrite → CREATE/ALTER/INDEX à retirer. Jeu de droits plus strict proposé (produits en SELECT seul, `UPDATE(quantity)` sur `ps_stock_available`, marqueurs `g7` seulement sur clients/commandes) : risque de faire échouer la synchro G8 si elle écrit d'autres colonnes, à tester. `SHOW GRANTS` de G8 **non lu** (pas de root). Détail, SQL et questions pour G8 : `docs/g8_droits_2026-12-18/`.
 
+**Mise à jour 23/12/2026** : les deux lectures manquantes (`ps_attribute_lang`, `ps_product_attribute_combination`) sont accordées sur les 2 comptes G8 (SHOW GRANTS 56 → 60 lignes, sauvegarde avant dans `/root/`). Restriction des écritures (sections B à D) toujours en attente. Nouveau point : G8 n'a pas accès au back-office, car aucun compte employé n'a été créé. Pages voulues à obtenir de G8 avant de choisir un profil.
+
 **Statut** : 🟠 en place, non testé depuis l'extérieur.
 
 ---
