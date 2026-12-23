@@ -29,6 +29,7 @@ if (!defined('_PS_VERSION_')) {
 }
 
 require_once __DIR__ . '/classes/MsAvailabilitySync.php';
+require_once __DIR__ . '/classes/MsAvailabilityRule.php';
 
 class Megaservice_availability extends Module
 {
@@ -36,7 +37,7 @@ class Megaservice_availability extends Module
     {
         $this->name          = 'megaservice_availability';
         $this->tab           = 'administration';
-        $this->version       = '1.0.0';
+        $this->version       = '1.1.0';
         $this->author        = 'Megaservice';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];
@@ -52,7 +53,30 @@ class Megaservice_availability extends Module
     {
         return parent::install()
             && $this->registerHook('actionObjectProductAddAfter')
-            && $this->registerHook('actionObjectProductUpdateAfter');
+            && $this->registerHook('actionObjectProductUpdateAfter')
+            && $this->registerHook('actionDispatcher');
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Règle de disponibilité commune (MsAvailabilityRule) exposée aux gabarits
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Met la règle à disposition de TOUS les gabarits front ($msRule), y compris
+     * les rendus AJAX (panier latéral, rafraîchissement de fiche) : chaque
+     * requête passe par le Dispatcher. Un objet assigné, plutôt qu'une balise
+     * Smarty enregistrée : un gabarit qui teste {if isset($msRule)} reste
+     * compilable même si ce hook n'est pas (encore) accroché — une balise
+     * inconnue casserait la compilation de toutes les fiches.
+     */
+    public function hookActionDispatcher($params)
+    {
+        if (isset($params['controller_type']) && (int) $params['controller_type'] === 2) {
+            return; // back-office (Dispatcher::FC_ADMIN)
+        }
+        if (isset($this->context->smarty)) {
+            $this->context->smarty->assign('msRule', new MsAvailabilityRule());
+        }
     }
 
     public function uninstall()
@@ -94,7 +118,7 @@ class Megaservice_availability extends Module
         // install() historique aurait pu échouer avant l'enregistrement des
         // hooks ; un passage sur cet écran les raccroche sans réinstaller.
         $healed = [];
-        foreach (['actionObjectProductAddAfter', 'actionObjectProductUpdateAfter'] as $h) {
+        foreach (['actionObjectProductAddAfter', 'actionObjectProductUpdateAfter', 'actionDispatcher'] as $h) {
             if (!$this->isRegisteredInHook($h)) {
                 $this->registerHook($h);
                 $healed[] = $h;
@@ -104,6 +128,11 @@ class Megaservice_availability extends Module
             $out .= $this->displayConfirmation(
                 $this->l('Hooks ré-enregistrés : ') . implode(', ', $healed)
             );
+        }
+
+        if (Tools::isSubmit('submitMsAchatSurCommande')) {
+            Configuration::updateValue(MsAvailabilityRule::CONFIG_SWITCH, (int) Tools::getValue('ms_achat_sur_commande') ? 1 : 0);
+            $out .= $this->displayConfirmation($this->l('Interrupteur enregistré.'));
         }
 
         if (Tools::isSubmit('submitMsAvailabilitySyncAll')) {
@@ -137,7 +166,19 @@ class Megaservice_availability extends Module
             ) . '</p>'
             : '<p class="alert alert-success">' . $this->l('Tout le catalogue est cohérent (show_price = available_for_order).') . '</p>';
 
-        return '<div class="panel">
+        $on = (bool) Configuration::get(MsAvailabilityRule::CONFIG_SWITCH);
+        $switch = '<div class="panel">
+            <h3><i class="icon-shopping-cart"></i> ' . $this->l('Achat sur commande et précommande') . '</h3>
+            <p class="alert ' . ($on ? 'alert-success">' . $this->l('ACTIVÉ') : 'alert-warning">' . $this->l('DÉSACTIVÉ')) . '</p>
+            <p>' . $this->l('Activé : une pièce en stock constructeur ou en précommande (date constructeur connue) est commandable, sur les fiches produit ET depuis les planches de microfiches. Désactivé : comportement d\'avant le 24/12/2026 — précommande bloquée, achat depuis une planche seulement en stock magasin. Effet immédiat, sans redéploiement.') . '</p>
+            <form method="post">
+                <input type="hidden" name="ms_achat_sur_commande" value="' . ($on ? 0 : 1) . '">
+                <button type="submit" name="submitMsAchatSurCommande" class="btn ' . ($on ? 'btn-default' : 'btn-primary') . '">'
+                    . ($on ? $this->l('Désactiver') : $this->l('Activer')) . '</button>
+            </form>
+        </div>';
+
+        return $switch . '<div class="panel">
             <h3><i class="icon-refresh"></i> ' . $this->l('Disponibilité produit') . '</h3>
             ' . $status . '
             <p>' . $this->l('Le hook temps réel corrige chaque produit à l\'écriture. Ce bouton rattrape le catalogue déjà importé, ou sert de filet si un import n\'a pas déclenché le hook (écriture SQL directe hors ORM PrestaShop).') . '</p>
