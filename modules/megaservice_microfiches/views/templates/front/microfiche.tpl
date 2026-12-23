@@ -111,12 +111,12 @@
                             {/for}
                           </select>
                         </label>
-                        <button type="submit" class="ms-pdp__part-add">{l s='Ajouter au panier' d='Modules.Megaservicemicrofiches.Shop'}</button>
+                        <button type="submit" class="btn btn-dark ms-pdp__part-add">{l s='Ajouter' d='Modules.Megaservicemicrofiches.Shop'}</button>
                       </form>
                     {elseif $h.needs_choice}
                       {* Plusieurs déclinaisons : choix sur la fiche, jamais d'ajout de
                          la déclinaison par défaut (décision du 24/12/2026). *}
-                      <a class="ms-pdp__part-add ms-pdp__part-add--choose" href="{$h.product_url}">{l s='Choisir sur la fiche' d='Modules.Megaservicemicrofiches.Shop'}</a>
+                      <a class="btn btn-line ms-pdp__part-add ms-pdp__part-add--choose" href="{$h.product_url}">{l s='Choisir sur la fiche' d='Modules.Megaservicemicrofiches.Shop'}</a>
                     {/if}
                   </div>
                 {else}
