@@ -108,6 +108,12 @@
       transform: scale(1.4);
       z-index: 10;
     }
+
+    // État de la pièce lisible sans cliquer : orange = commandable,
+    // gris = non commandable (indisponible, non vendue en ligne, absente).
+    &:not(.is-orderable) {
+      background: $color-gray-50;
+    }
   }
 
   &__download {
@@ -293,4 +299,13 @@
   font-size: $font-size-sm;
   color: $color-gray-50;
   font-style: italic;
+}
+
+// Bouton « Choisir sur la fiche » (produit à plusieurs déclinaisons) : lien,
+// même gabarit que le bouton d'ajout.
+.ms-pdp__part-add--choose {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }

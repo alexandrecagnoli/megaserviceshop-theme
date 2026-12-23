@@ -1,0 +1,48 @@
+// ── Disponibilité — gabarit commun templates/_partials/ms-availability.tpl ──
+// Mêmes états partout (fiche, carte, panier, tunnel, planche) : la couleur dit
+// l'état, le texte dit le délai. Pas d'animation ni d'apparition différée :
+// tout est rendu côté serveur, rien ne clignote au chargement.
+.ms-avail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  line-height: 1.3;
+
+  &__label {
+    font-family: $font-heading;
+    font-weight: 700;
+  }
+
+  &__delay,
+  &__partial {
+    font-family: $font-main;
+    font-weight: 400;
+    color: $color-gray-60;
+  }
+
+  &__partial { flex-basis: 100%; }
+
+  &--immediate .ms-avail__label   { color: $color-success-mid; }
+  &--on_order .ms-avail__label,
+  &--preorder .ms-avail__label    { color: $color-warning; }
+  &--unavailable .ms-avail__label { color: $color-error; }
+  &--not_sellable .ms-avail__label { color: $color-gray-60; }
+
+  &--full {
+    font-size: 16px;
+    .ms-avail__delay { font-size: 14px; }
+  }
+
+  &--compact {
+    font-size: 13px;
+    .ms-avail__delay { font-size: 12px; }
+  }
+
+  &--line {
+    margin: 4px 0;
+    font-size: 13px;
+    .ms-avail__delay,
+    .ms-avail__partial { font-size: 12px; }
+  }
+}
