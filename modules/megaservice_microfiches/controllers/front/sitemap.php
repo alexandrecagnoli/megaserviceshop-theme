@@ -115,8 +115,14 @@ class Megaservice_microfichesSitemapModuleFrontController extends ModuleFrontCon
     /** @return array<int,array{loc:string,lastmod:string}> */
     private function microfichesUrls($page)
     {
+        // lastmod = date du dernier import (date_upd) ou du dernier changement de
+        // titre (date_titre, migration 008), la plus récente des deux. date_upd
+        // reste la date d'import affichée en BO : on ne la touche pas pour un titre.
+        $lastmod = $this->hasDateTitre()
+            ? 'GREATEST(`date_upd`, COALESCE(`date_titre`, `date_upd`))'
+            : '`date_upd`';
         $rows = Db::getInstance()->executeS(
-            'SELECT `id_microfiche`, `nom_fr`, `nom_constructeur`, `date_upd`
+            'SELECT `id_microfiche`, `nom_fr`, `nom_constructeur`, ' . $lastmod . ' AS `date_upd`
              FROM `' . _DB_PREFIX_ . 'ms_microfiche` WHERE `active`=1
              ORDER BY `id_microfiche` ' . $this->limit($page)
         ) ?: [];
@@ -132,6 +138,19 @@ class Megaservice_microfichesSitemapModuleFrontController extends ModuleFrontCon
         }
 
         return $urls;
+    }
+
+    /** Colonne date_titre présente ? (absente tant que la migration 008 n'est pas jouée) */
+    private function hasDateTitre()
+    {
+        static $has = null;
+        if ($has === null) {
+            $has = (bool) Db::getInstance()->executeS(
+                'SHOW COLUMNS FROM `' . _DB_PREFIX_ . "ms_microfiche` LIKE 'date_titre'"
+            );
+        }
+
+        return $has;
     }
 
     /** @return array<int,array{loc:string,lastmod:string}> */
