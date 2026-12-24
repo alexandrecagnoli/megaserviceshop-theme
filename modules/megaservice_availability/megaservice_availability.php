@@ -77,6 +77,58 @@ class Megaservice_availability extends Module
         if (isset($this->context->smarty)) {
             $this->context->smarty->assign('msRule', new MsAvailabilityRule());
         }
+
+        // Catégories non vendues en ligne (815) : blocage côté serveur, quelle que
+        // soit la valeur de available_for_order écrite par les imports.
+        $class = isset($params['controller_class']) ? (string) $params['controller_class'] : '';
+        if ($class === 'CartController') {
+            $this->refuseNotSellableCartAdd();
+        } elseif ($class === 'OrderController') {
+            $this->purgeNotSellableFromCart();
+        }
+    }
+
+    /**
+     * Ajout ou augmentation de quantité d'un produit non vendu en ligne : refusé
+     * avant que le contrôleur panier ne s'exécute. Réduire ou supprimer reste permis.
+     */
+    private function refuseNotSellableCartAdd()
+    {
+        $adding = Tools::getIsset('add') || (Tools::getIsset('update') && Tools::getValue('op', 'up') !== 'down');
+        if (!$adding || Tools::getIsset('delete')) {
+            return;
+        }
+        $id = (int) Tools::getValue('id_product');
+        if (!$id || !MsAvailabilityRule::isNotSellableProduct($id)) {
+            return;
+        }
+        $msg = $this->trans('Ce produit n\'est pas vendu en ligne.', [], 'Modules.Megaserviceavailability.Shop');
+        if (Tools::getValue('ajax')) {
+            header('Content-Type: application/json');
+            exit(json_encode(['hasError' => true, 'errors' => [$msg], 'quantity' => 0]));
+        }
+        Tools::redirect($this->context->link->getProductLink($id));
+    }
+
+    /**
+     * Entrée du tunnel : retire du panier les produits non vendus en ligne
+     * (ajoutés avant le blocage, ou par un autre chemin).
+     */
+    private function purgeNotSellableFromCart()
+    {
+        $idCart = isset($this->context->cookie->id_cart) ? (int) $this->context->cookie->id_cart : 0;
+        if (!$idCart) {
+            return;
+        }
+        $cart = new Cart($idCart);
+        if (!Validate::isLoadedObject($cart) || $cart->orderExists()) {
+            return;
+        }
+        foreach ($cart->getProducts() as $line) {
+            if (MsAvailabilityRule::isNotSellableProduct((int) $line['id_product'])) {
+                $cart->deleteProduct((int) $line['id_product'], (int) $line['id_product_attribute']);
+            }
+        }
     }
 
     public function uninstall()
