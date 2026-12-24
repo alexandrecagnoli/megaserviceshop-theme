@@ -124,9 +124,15 @@ class Megaservice_availability extends Module
         if (!Validate::isLoadedObject($cart) || $cart->orderExists()) {
             return;
         }
-        foreach ($cart->getProducts() as $line) {
+        // Lecture directe : à ce stade le panier n'est pas encore dans le contexte,
+        // et Cart::getProducts() (calcul des prix) planterait.
+        $lines = Db::getInstance()->executeS(
+            'SELECT id_product, id_product_attribute, id_customization, id_address_delivery
+             FROM ' . _DB_PREFIX_ . 'cart_product WHERE id_cart = ' . (int) $cart->id
+        ) ?: [];
+        foreach ($lines as $line) {
             if (MsAvailabilityRule::isNotSellableProduct((int) $line['id_product'])) {
-                $cart->deleteProduct((int) $line['id_product'], (int) $line['id_product_attribute']);
+                $cart->deleteProduct((int) $line['id_product'], (int) $line['id_product_attribute'], (int) $line['id_customization'], (int) $line['id_address_delivery']);
             }
         }
     }
