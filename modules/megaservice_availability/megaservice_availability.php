@@ -132,7 +132,13 @@ class Megaservice_availability extends Module
         ) ?: [];
         foreach ($lines as $line) {
             if (MsAvailabilityRule::isNotSellableProduct((int) $line['id_product'])) {
-                $cart->deleteProduct((int) $line['id_product'], (int) $line['id_product_attribute'], (int) $line['id_customization'], (int) $line['id_address_delivery']);
+                // SQL direct : Cart::deleteProduct() recalcule les prix (même plantage).
+                Db::getInstance()->delete(
+                    'cart_product',
+                    'id_cart = ' . (int) $cart->id . ' AND id_product = ' . (int) $line['id_product']
+                    . ' AND id_product_attribute = ' . (int) $line['id_product_attribute']
+                    . ' AND id_customization = ' . (int) $line['id_customization']
+                );
             }
         }
     }
