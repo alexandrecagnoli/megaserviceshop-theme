@@ -274,7 +274,7 @@ class CategoryController extends CategoryControllerCore
     {
         $root = $this->subcatNavRoot();
         if (!$root) {
-            return parent::getTemplateVarSubCategories();
+            return $this->sortSubcategoriesByName(parent::getTemplateVarSubCategories());
         }
 
         $currentNleft  = $this->category->nleft;
@@ -290,7 +290,7 @@ class CategoryController extends CategoryControllerCore
         // sinon un clic sur une famille ramenait au catalogue complet.
         $idMoto = $this->motoLinkId();
 
-        return array_map(function (array $category) use ($currentNleft, $currentNright, $idMoto) {
+        return $this->sortSubcategoriesByName(array_map(function (array $category) use ($currentNleft, $currentNright, $idMoto) {
             $object = new Category((int) $category['id_category'], (int) $this->context->language->id);
 
             $category['image'] = $this->getImage($object, $object->id_image);
@@ -305,7 +305,40 @@ class CategoryController extends CategoryControllerCore
             $category['active'] = ($currentNleft >= $object->nleft && $currentNright <= $object->nright);
 
             return $category;
-        }, $subcategories);
+        }, $subcategories));
+    }
+
+    /**
+     * Cartes de sous-catégories du hero triées par ordre alphabétique (demande
+     * d'Alex du 24/12), au lieu de l'ordre des positions du back-office.
+     * Tri à la française : accents et casse ignorés, nombres comparés comme des
+     * nombres (« 2 temps » avant « 10 … »).
+     *
+     * @param array<int, array<string, mixed>> $subcategories
+     */
+    private function sortSubcategoriesByName(array $subcategories)
+    {
+        if (count($subcategories) < 2) {
+            return $subcategories;
+        }
+
+        $collator = class_exists('Collator') ? new Collator('fr_FR') : null;
+        if ($collator) {
+            $collator->setStrength(Collator::SECONDARY);
+            $collator->setAttribute(Collator::NUMERIC_COLLATION, Collator::ON);
+        }
+
+        usort($subcategories, function ($a, $b) use ($collator) {
+            $na = isset($a['name']) ? (string) $a['name'] : '';
+            $nb = isset($b['name']) ? (string) $b['name'] : '';
+            if ($collator) {
+                return $collator->compare($na, $nb);
+            }
+
+            return strnatcasecmp(Tools::replaceAccentedChars($na), Tools::replaceAccentedChars($nb));
+        });
+
+        return $subcategories;
     }
 
     /**
