@@ -6,9 +6,12 @@
    et que la carte de listing, elle, restait juste. Cf. réf. 6070990104430.
    La valeur reçue de l'appelant reste prioritaire. *}
 {if !isset($msCommandable)}
-  {assign var='msToday' value=$smarty.now|date_format:"%Y-%m-%d"}
-  {assign var='msDateFuture' value=($product.available_date && $product.available_date != '0000-00-00' && $product.available_date > $msToday)}
-  {assign var='msCommandable' value=($product.add_to_cart_url && !$msDateFuture)}
+  {if isset($msRule)}
+    {assign var='msA' value=$msRule->forPresentedProduct($product)}
+    {assign var='msCommandable' value=($product.add_to_cart_url && $msA.orderable)}
+  {else}
+    {assign var='msCommandable' value=$product.add_to_cart_url}
+  {/if}
 {/if}
 
 <div class="ms-product__add-to-cart js-product-add-to-cart">

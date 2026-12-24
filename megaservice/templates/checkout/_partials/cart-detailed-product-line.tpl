@@ -26,6 +26,9 @@
       </ul>
     {/if}
 
+    {* Délai par ligne (règle commune) — cf. _partials/ms-availability.tpl. *}
+    {if isset($msRule) && isset($product.cart_quantity)}{include file='_partials/ms-availability.tpl' msA=$msRule->forPresentedProduct($product) mode='line'}{/if}
+
     <div class="ms-cart-line__unit-price {if $product.has_discount}has-discount{/if}">
       {if $product.has_discount}
         <span class="ms-cart-line__regular regular-price">{$product.regular_price}</span>

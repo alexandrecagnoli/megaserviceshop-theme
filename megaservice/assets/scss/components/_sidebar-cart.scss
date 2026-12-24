@@ -125,13 +125,17 @@
     }
 
     .product-image {
-      width: auto;
+      // Colonne fixe : une image absente ou cassée (texte alt) ne déborde plus.
+      width: 65px;
+      flex-shrink: 0;
+      overflow: hidden;
       border: 0;
 
       a { display: block; }
 
       img {
         max-height: 65px;
+        max-width: 100%;
         width: auto;
         height: auto;
         display: block;

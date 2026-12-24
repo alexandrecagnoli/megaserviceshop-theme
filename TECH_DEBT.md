@@ -946,3 +946,75 @@ Même chemin de code depuis le back-office (`AjaxImport::submitAddDb`) : **tout 
 - L'ordre des valeurs dans les filtres dépend de `ps_attribute.position` : voir [docs/CONSTAT_ordre_tailles.md](docs/CONSTAT_ordre_tailles.md).
 
 **Statut** : 🟡 fait en préprod. **À reproduire en production** lors de la mise en ligne : même requête, ou réglage du modèle en back-office.
+
+---
+
+## 🟠 Disponibilité — extensions logicielles (cat. 815) : ajout au panier possible par URL directe
+
+**Fichiers** : [MsAvailabilityRule.php](modules/megaservice_availability/classes/MsAvailabilityRule.php) (catégories non vendues), profils ba_importer 11 / 14 / 15 (colonne 22 → `available_for_order`).
+
+**Contexte** : la règle commune bloque l'affichage du bouton pour la catégorie 815, mais PrestaShop accepte encore un POST direct sur `/panier` quand `available_for_order` = 1. Les 32 extensions concernées sont passées à 0 en préprod le 24/12. L'import constructeur KTM les remettra à 1 s'il reprend : les 32 références sont dans son fichier.
+
+**Fix proposé** : un blocage côté serveur, indépendant des données (contrôle de la catégorie dans le module au moment de l'ajout au panier ou au contrôle du tunnel), et le marquage « non commandable » dans l'outil d'export.
+
+**Statut** : ouvert. Le marquage est délégué au chat de l'outil d'export.
+
+---
+
+## 🟠 Disponibilité — synchronisation « prix affiché = commandable » contraire à la décision du 19/11
+
+**Fichier** : [MsAvailabilitySync.php](modules/megaservice_availability/classes/MsAvailabilitySync.php)
+
+**Contexte** : à chaque enregistrement d'un produit, le module aligne `show_price` sur `available_for_order`. Une extension logicielle non commandable perdrait donc son prix, alors que la décision du 19/11 est « visible avec prix ». Les 32 ont été passées à 0 en SQL direct (pas de hook déclenché) : leur prix reste affiché tant que personne ne les enregistre dans le back-office. Le bouton « tout synchroniser » du module masquerait leur prix.
+
+**Fix proposé** : exclure de la synchronisation les catégories non vendues (`MS_CATEGORIES_NON_VENDUES`).
+
+**Statut** : ouvert.
+
+---
+
+## 🟡 Disponibilité — libellés provisoires
+
+**Fichier** : [ms-availability.tpl](megaservice/templates/_partials/ms-availability.tpl)
+
+**Contexte** : les textes des états sont provisoires ; Alex fournira les libellés définitifs. Un seul fichier les porte pour tout le site.
+
+**Statut** : ouvert, en attente des libellés.
+
+---
+
+## 🟡 Disponibilité — e-mail de confirmation de commande sans délai par ligne
+
+**Contexte** : la page de confirmation affiche le délai par ligne, mais le gabarit d'e-mail natif (`order_conf`) n'a pas été modifié : il ne montre ni l'état ni le délai.
+
+**Fix proposé** : surcharger la liste des produits de l'e-mail dans le thème, ou ajouter le délai par un module sur `actionEmailSendBefore`.
+
+**Statut** : ouvert. Non vérifié, faute de commande réelle.
+
+---
+
+## 🟡 Disponibilité — stock magasin sans « commandable » : « En stock » sans bouton
+
+**Contexte** : PrestaShop refuse l'ajout quand `available_for_order` = 0. Une pièce en stock magasin mais en rupture constructeur s'affichera donc « En stock » sans bouton, tant que l'import écrit 0.
+
+**Fix proposé** : à régler au branchement de G8 (stock magasin), en séparant « commandable » du flag constructeur.
+
+**Statut** : ouvert, lié à G8.
+
+---
+
+## 🟡 Microfiches — liaison par référence parent uniquement ; références remplacées hors lot
+
+**Contexte** : `HotspotProductMatcher` relie une pièce de planche au produit par `ps_product.reference` uniquement : 2 681 références de déclinaisons ne sont jamais reliées (aucune ne correspond aujourd'hui à une planche). Les références remplacées par le constructeur ne sont pas suivies (hors lot, décision du 24/12).
+
+**Statut** : ouvert.
+
+---
+
+## 🔴 Imports constructeur de nuit : plus aucune mise à jour de produit depuis le 16/12 (constat du 24/12)
+
+**Contexte** : 7 produits mis à jour depuis le 16/12, contre 47 894 le 16/12 par l'import catalogue v14b. La garde des imports refuse sa photographie chaque nuit (« import en cours ou figé ») et ne restaure plus rien (« photographie trop ancienne »). Les dates de réassort et le flag « commandable » en base ne suivent plus les fichiers constructeur (fichiers KTM et GASGAS du 30/11, HQV du 17/12).
+
+**Impact** : précommande et stock constructeur affichés d'après l'état du 16/12.
+
+**Statut** : à diagnostiquer par le chat des imports. Aucune action dans le chantier REC-8, qui a pour consigne de ne pas toucher aux imports de nuit.

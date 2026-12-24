@@ -18,6 +18,8 @@ if (!defined('_PS_VERSION_')) {
 require_once _PS_MODULE_DIR_ . 'megaservice_microfiches/classes/MsMicrofiche.php';
 require_once _PS_MODULE_DIR_ . 'megaservice_microfiches/classes/MsMicroficheCategorie.php';
 require_once _PS_MODULE_DIR_ . 'megaservice_microfiches/classes/MsMoto.php';
+// Règle de disponibilité commune du site (fiche, listing, panier, tunnel, planches).
+require_once _PS_MODULE_DIR_ . 'megaservice_availability/classes/MsAvailabilityRule.php';
 
 class Megaservice_microfichesMicroficheModuleFrontController extends ModuleFrontController
 {
@@ -178,6 +180,11 @@ class Megaservice_microfichesMicroficheModuleFrontController extends ModuleFront
         $imgW = max(1, (int) $this->microfiche->image_width);
         $imgH = max(1, (int) $this->microfiche->image_height);
 
+        // Disponibilité de TOUTES les pièces en une requête groupée
+        // (MsAvailabilityRule::forProducts) — jamais une requête par pièce.
+        $products = MsAvailabilityRule::forProducts(array_column($rows, 'id_product'), MsAvailabilityRule::SURFACE_MICROFICHE);
+        $prices   = [];
+
         foreach ($rows as &$h) {
             $h['id_hotspot']      = (int) $h['id_hotspot'];
             $h['sequence_number'] = (int) $h['sequence_number'];
@@ -189,8 +196,9 @@ class Megaservice_microfichesMicroficheModuleFrontController extends ModuleFront
 
             $idProduct = (int) $h['id_product'];
             $h['has_product'] = false;
-            if ($idProduct > 0) {
-                $this->enrichWithProduct($h, $idProduct);
+            $h['state'] = 'unlinked';
+            if ($idProduct > 0 && isset($products[$idProduct])) {
+                $this->enrichWithProduct($h, $products[$idProduct], $prices);
             }
         }
         unset($h);
@@ -199,54 +207,66 @@ class Megaservice_microfichesMicroficheModuleFrontController extends ModuleFront
     }
 
     /**
-     * Ajoute prix TTC + dispo + lien produit à un hotspot lié. Garde-fou si le
-     * produit a été supprimé/désactivé entre-temps (id_product dangling) :
-     * on retombe sur l'état "non lié".
+     * Prix, disponibilité, lien et formulaire panier d'une pièce liée, à partir
+     * de la ligne déjà chargée par MsAvailabilityRule::forProducts().
+     *
+     * Produit désactivé : « Non disponible », sans prix ni bouton. Produit
+     * supprimé (lien orphelin) : traité comme une pièce non liée.
+     *
+     * Déclinaisons (décision du 24/12/2026) :
+     *   - UNE seule déclinaison sans référence ni impact prix/poids (artefact
+     *     d'import, 644 produits) = produit simple : ajout direct ;
+     *   - plusieurs déclinaisons : le bouton ouvre la fiche pour choisir, jamais
+     *     d'ajout silencieux de la déclinaison par défaut.
      *
      * @param array<string,mixed> $h
+     * @param array<string,mixed> $p ligne forProducts()
+     * @param array<int,float>    $prices cache des prix TTC par produit
      */
-    protected function enrichWithProduct(array &$h, int $idProduct): void
+    protected function enrichWithProduct(array &$h, array $p, array &$prices): void
     {
-        $product = new Product($idProduct, false, (int) $this->context->language->id);
-        if (!Validate::isLoadedObject($product) || !(bool) $product->active) {
-            return; // dangling → reste orphelin côté affichage
+        $idProduct = (int) $p['id_product'];
+        $a         = $p['availability'];
+        $nbComb    = (int) $p['nb_combinations'];
+        $simple    = $nbComb === 0 || ($nbComb === 1 && (int) $p['combination_neutral'] === 1);
+
+        $h['has_product'] = true;
+        $h['id_product']  = $idProduct;
+        $h['avail']       = $a;
+        $h['state']       = $a['state'];
+        $h['id_product_attribute'] = $simple ? (int) $p['cache_default_attribute'] : 0;
+        $h['product_url'] = $this->context->link->getProductLink(
+            $idProduct, $p['link_rewrite'], $p['category_rewrite'], $p['ean13'] ?: null
+        );
+
+        // Prix TTC, une fois par produit (une pièce peut figurer plusieurs fois).
+        // Masqué quand la fiche le masque ; absent ou nul : ni prix ni bouton.
+        $raw = null;
+        if ($a['show_price']) {
+            if (!isset($prices[$idProduct])) {
+                $prices[$idProduct] = (float) Product::getPriceStatic($idProduct, true, $h['id_product_attribute'] ?: null);
+            }
+            $raw = $prices[$idProduct];
         }
+        $h['price'] = $raw > 0
+            ? ($this->context->currentLocale
+                ? $this->context->currentLocale->formatPrice($raw, $this->context->currency->iso_code)
+                : Tools::displayPrice($raw))
+            : null;
 
-        // Combinaison par défaut : si le produit en a une, son stock (et le check
-        // panier) sont portés par CETTE combinaison, pas par l'attribut 0. Envoyer
-        // 0 en dur faisait voir 0 stock au panier → "quantité maximum". 0 si simple.
-        $idAttr = (int) Product::getDefaultAttribute($idProduct);
-
-        $price = (float) Product::getPriceStatic($idProduct, true);
-        $qty   = (int) StockAvailable::getQuantityAvailableByProduct($idProduct, $idAttr);
-
-        $h['has_product']  = true;
-        $h['id_product']   = $idProduct;
-        $h['id_product_attribute'] = $idAttr;
-        $h['product_url']  = $this->context->link->getProductLink($product);
-        $h['price']        = $this->context->currentLocale
-            ? $this->context->currentLocale->formatPrice($price, $this->context->currency->iso_code)
-            : Tools::displayPrice($price);
-        // Commandable via panier UNIQUEMENT si réellement en stock. Les pièces
-        // hors stock ne passent PAS par le panier (décision client) → un parcours
-        // alternatif sera proposé. On ne se fie PAS à $product->out_of_stock
-        // (champ produit) qui ne reflète pas le vrai stock vendable du panier.
-        // Commandable = en stock ET disponible à la vente. Sans le check
-        // available_for_order, on affichait le bouton sur des produits que le
-        // panier refuse ("quantité maximum") — cas des OEM importés en non-vendable.
-        $h['available']    = $qty > 0 && (bool) $product->available_for_order;
-        $h['quantity']     = $qty;
-        // Sélecteur de quantité borné au stock réel (sinon "quantité maximum
-        // atteinte" au panier). Défaut = qté recommandée, plafonnée au stock.
-        $h['max_qty']      = max(1, min(10, $qty));
-        $h['default_qty']  = max(1, min((int) ($h['qty_recommended'] ?? 1), $h['max_qty']));
+        $action = MsAvailabilityRule::microficheAction($a, $raw, $nbComb, (int) $p['combination_neutral'] === 1);
+        $h['can_add']      = $action === 'add';
+        $h['needs_choice'] = $action === 'choose';
+        $max = MsAvailabilityRule::microficheMaxQty($a, MsAvailabilityRule::extendedPurchase());
+        $h['max_qty']     = $max;
+        $h['default_qty'] = max(1, min((int) $h['qty_recommended'], $max));
         // URL d'ajout panier au format natif PS (même construction que les
         // miniatures produit) → interceptée par le handler AJAX d'app.js
         // (.js-ajax-add-to-cart) qui ouvre le panneau latéral.
         $h['add_to_cart_url'] = $this->context->link->getPageLink('cart', true, null, [
             'add'                  => 1,
             'id_product'           => $idProduct,
-            'id_product_attribute' => $idAttr,
+            'id_product_attribute' => $h['id_product_attribute'],
             'token'                => Tools::getToken(false),
         ]);
     }

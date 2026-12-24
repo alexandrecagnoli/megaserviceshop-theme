@@ -58,6 +58,16 @@
             {if $add_product_link}<a href="{$product.url}" target="_blank">{/if}
               <span>{$product.name}</span>
             {if $add_product_link}</a>{/if}
+            {* Récapitulatif du tunnel : ligne de panier. Page de confirmation : ligne
+               de commande (sans cart_quantity), produit relu par la règle. *}
+            {if isset($msRule)}
+              {if isset($product.cart_quantity)}
+                {include file='_partials/ms-availability.tpl' msA=$msRule->forPresentedProduct($product) mode='line'}
+              {else}
+                {assign var=msOl value=$msRule->forOrderLine($product)}
+                {if $msOl}{include file='_partials/ms-availability.tpl' msA=$msOl mode='line'}{/if}
+              {/if}
+            {/if}
             {if is_array($product.customizations) && $product.customizations|count}
               {foreach from=$product.customizations item="customization"}
                 <div class="customizations">

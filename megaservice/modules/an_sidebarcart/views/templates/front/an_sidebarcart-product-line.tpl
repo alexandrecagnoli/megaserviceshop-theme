@@ -6,7 +6,19 @@
  *}
 <div class="product-image">
   <a href="{$product.url|escape:'htmlall':'UTF-8'}" tabindex="-1">
-    <img src="{$product.cover.bySize.cart_default.url|escape:'htmlall':'UTF-8'}" alt="{$product.name|escape:'htmlall':'UTF-8'}" class="img-fluid">
+    {* Sans photo : visuel par défaut PrestaShop (no_picture_image). *}
+    {if !empty($product.cover.bySize.cart_default.url)}
+      {assign var=msCartImg value=$product.cover.bySize.cart_default.url}
+    {elseif !empty($product.default_image.bySize.cart_default.url)}
+      {assign var=msCartImg value=$product.default_image.bySize.cart_default.url}
+    {elseif isset($urls.no_picture_image.bySize.cart_default.url)}
+      {assign var=msCartImg value=$urls.no_picture_image.bySize.cart_default.url}
+    {else}
+      {assign var=msCartImg value=''}
+    {/if}
+    {if $msCartImg}
+      <img src="{$msCartImg|escape:'htmlall':'UTF-8'}" alt="{$product.name|escape:'htmlall':'UTF-8'}" class="img-fluid" width="125" height="125" loading="lazy">
+    {/if}
   </a>
 </div>
 
@@ -27,13 +39,18 @@
     </div>
   {/foreach}
 
-  <div class="product-availability product-availability--{$product.availability|escape:'htmlall':'UTF-8'}">
-    {if $product.availability == 'available'}
-      {l s='Disponible' d='Shop.Theme.Catalog'}
-    {else}
-      {$product.availability_message|escape:'htmlall':'UTF-8'}
-    {/if}
-  </div>
+  {* Disponibilité : règle commune et libellés communs (thème _partials/ms-availability.tpl). *}
+  {if isset($msRule) && isset($product.cart_quantity)}
+    {include file='_partials/ms-availability.tpl' msA=$msRule->forPresentedProduct($product) mode='line'}
+  {else}
+    <div class="product-availability product-availability--{$product.availability|escape:'htmlall':'UTF-8'}">
+      {if $product.availability == 'available'}
+        {l s='Disponible' d='Shop.Theme.Catalog'}
+      {else}
+        {$product.availability_message|escape:'htmlall':'UTF-8'}
+      {/if}
+    </div>
+  {/if}
 </div>
 
 <div class="product-actions">
