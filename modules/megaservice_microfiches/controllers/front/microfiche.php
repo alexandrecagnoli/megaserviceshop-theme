@@ -342,7 +342,9 @@ class Megaservice_microfichesMicroficheModuleFrontController extends ModuleFront
             // URL prête à l'emploi, détourée d'abord (cf. MsMoto). Le bandeau du
             // hero affichait l'image générique du thème en dur, quelle que soit
             // la moto — un reliquat d'avant la livraison des visuels.
-            'picture_url' => $this->moto->mainPictureUrl(),
+            // Même règle que la page moto : photo du modèle, sinon photo de
+            // partie déposée à la main (KTM 250 SX-F Factory Edition 2026).
+            'picture_url' => $this->moto->pictureUrl(),
             'url'       => $this->context->link->getModuleLink(
                 'megaservice_microfiches', 'moto',
                 ['id_moto' => (int) $this->moto->id, 'slug' => $this->moto->slug()]

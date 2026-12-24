@@ -138,10 +138,76 @@ class MsMoto extends ObjectModel
         return '';
     }
 
-    /** Photo du modèle pour CETTE moto. Cf. pictureUrlFromFilename(). */
+    /** Photo constructeur du modèle pour CETTE moto. Cf. pictureUrlFromFilename(). */
     public function mainPictureUrl()
     {
         return self::pictureUrlFromFilename($this->picture_main);
+    }
+
+    /**
+     * Photo qui REPRÉSENTE la moto, pour tous les bandeaux et toutes les cartes
+     * (page moto, microfiche, catalogue filtré, cartes de modèles). Une seule
+     * règle, pour que la même moto ait la même photo partout :
+     *
+     *   1. `picture_main` (détouré d'abord, puis original) ;
+     *   2. `picture_cycle`, puis `picture_moteur` — dépôts manuels de la forme
+     *      `<id_moto>/cycle.png`, déjà détourés.
+     *
+     * Le 24/12, 4 motos actives n'avaient pas de `picture_main`, dont 2 avec une
+     * photo en partie cycle : la page moto (qui suivait déjà cet ordre) montrait
+     * la bonne moto, mais leurs 84 microfiches et le catalogue filtré
+     * affichaient l'image générique du thème.
+     *
+     * Rend '' si rien n'est disponible : l'appelant a sa réserve.
+     *
+     * @param array $row au moins picture_main ; picture_cycle et picture_moteur facultatifs
+     */
+    public static function pictureUrlFromRow(array $row)
+    {
+        $url = self::pictureUrlFromFilename(isset($row['picture_main']) ? $row['picture_main'] : '');
+        if ($url !== '') {
+            return $url;
+        }
+
+        foreach (['picture_cycle', 'picture_moteur'] as $field) {
+            $url = self::partPictureUrl(isset($row[$field]) ? $row[$field] : '');
+            if ($url !== '') {
+                return $url;
+            }
+        }
+
+        return '';
+    }
+
+    /** Cf. pictureUrlFromRow(). */
+    public function pictureUrl()
+    {
+        return self::pictureUrlFromRow([
+            'picture_main'   => $this->picture_main,
+            'picture_cycle'  => $this->picture_cycle,
+            'picture_moteur' => $this->picture_moteur,
+        ]);
+    }
+
+    /**
+     * URL d'une image de partie (cycle / moteur) : chemin relatif à img/ms_moto/,
+     * sous-dossier autorisé (`857/cycle.png`), jamais de remontée. '' si le
+     * fichier manque, pour garder la réserve plutôt qu'une image cassée.
+     *
+     * @param string $relative
+     */
+    public static function partPictureUrl($relative)
+    {
+        $rel = ltrim(trim((string) $relative), '/');
+        if ($rel === '' || strpos($rel, '..') !== false) {
+            return '';
+        }
+        if (!is_file(_PS_ROOT_DIR_ . '/img/ms_moto/' . $rel)) {
+            return '';
+        }
+
+        return __PS_BASE_URI__ . 'img/ms_moto/'
+            . implode('/', array_map('rawurlencode', explode('/', $rel)));
     }
 
     public static function hubUrl(Context $context, $idMoto, $marque, $coreName, $annee, $type)

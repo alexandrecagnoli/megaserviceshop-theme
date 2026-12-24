@@ -232,14 +232,8 @@ class Megaservice_microfichesMotoModuleFrontController extends ModuleFrontContro
      */
     protected function motoImageUrl(): string
     {
-        $url = $this->mainImageUrl();
-        if ($url !== '') {
-            return $url;
-        }
-
-        $url = $this->partieImageUrl('cycle');
-
-        return $url !== '' ? $url : $this->partieImageUrl('moteur');
+        // Règle commune à tous les bandeaux (microfiche, catalogue filtré…).
+        return $this->moto->pictureUrl();
     }
 
     /** Photo constructeur du modèle, détourée d'abord. Cf. MsMoto. */
@@ -256,15 +250,8 @@ class Megaservice_microfichesMotoModuleFrontController extends ModuleFrontContro
     protected function partieImageUrl(string $partie): string
     {
         $field = ['cycle' => 'picture_cycle', 'moteur' => 'picture_moteur'][$partie] ?? '';
-        $rel   = $field !== '' ? trim((string) $this->moto->{$field}) : '';
-        if ($rel === '' || strpos($rel, '..') !== false) {
-            return '';
-        }
-        if (!is_file(_PS_ROOT_DIR_ . '/img/ms_moto/' . $rel)) {
-            return '';
-        }
 
-        return __PS_BASE_URI__ . 'img/ms_moto/' . $rel;
+        return $field !== '' ? MsMoto::partPictureUrl($this->moto->{$field}) : '';
     }
 
     /**
