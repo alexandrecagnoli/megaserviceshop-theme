@@ -318,3 +318,29 @@
 .ms-pdp__part-add--choose {
   text-decoration: none;
 }
+
+// Mobile : la ligne d'achat passe sous le nom de la pièce (pleine largeur),
+// sinon elle écrase le nom et la référence.
+.ms-pdp {
+  @include media-sm {
+    &__part {
+      grid-template-columns: 32px 1fr;
+      align-items: start;
+    }
+
+    &__part-buy {
+      grid-column: 2;
+      align-items: flex-start;
+      text-align: left;
+    }
+
+    &__part-form {
+      width: 100%;
+      justify-content: flex-start;
+    }
+
+    &__part-add {
+      flex: 1;
+    }
+  }
+}
