@@ -25,7 +25,6 @@
     {elseif $msA.state == 'not_sellable'}
       {if $msA.reason == 'offline'}
         <span class="ms-avail__label">{l s='Non vendu en ligne' d='Shop.Theme.Catalog'}</span>
-        <span class="ms-avail__delay">{l s='Disponible en concession' d='Shop.Theme.Catalog'}</span>
       {else}
         <span class="ms-avail__label">{l s='Non disponible' d='Shop.Theme.Catalog'}</span>
       {/if}
