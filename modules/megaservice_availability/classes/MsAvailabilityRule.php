@@ -281,6 +281,24 @@ class MsAvailabilityRule
     }
 
     /**
+     * Produit dont la catégorie par défaut fait partie des catégories non vendues
+     * en ligne (815 par défaut). Sert au blocage côté serveur du panier.
+     */
+    public static function isNotSellableProduct($idProduct)
+    {
+        $cats = self::notSellableCategories();
+        if (!$cats || !(int) $idProduct) {
+            return false;
+        }
+        $cat = (int) Db::getInstance(_PS_USE_SQL_SLAVE_)->getValue(
+            'SELECT id_category_default FROM ' . _DB_PREFIX_ . 'product_shop
+             WHERE id_product = ' . (int) $idProduct . ' AND id_shop = ' . (int) Context::getContext()->shop->id
+        );
+
+        return $cat && in_array($cat, $cats, true);
+    }
+
+    /**
      * Ligne de commande (page de confirmation) : pas de stock ni de date dans la
      * ligne, on relit le produit (une requête par ligne, quelques lignes au plus)
      * et on applique la quantité commandée.

@@ -8,16 +8,16 @@
  *   msA   résultat de $msRule->forPresentedProduct() / forProducts()
  *   mode  full (fiche) | compact (carte, planche) | line (panier, tunnel)
  *
- * Libellés PROVISOIRES (24/12/2026) : le wording définitif est fourni par Alex.
+ * Libellés retenus par Alex le 24/12/2026.
  *}
 {if isset($msA) && $msA}
   {assign var='msMode' value=$mode|default:'full'}
   <div class="ms-avail ms-avail--{$msA.state} ms-avail--{$msMode}" data-ms-avail="{$msA.state}">
     {if $msA.state == 'immediate'}
-      <span class="ms-avail__label">{l s='En stock' d='Shop.Theme.Catalog'}</span>
+      <span class="ms-avail__label">{l s='Disponible immédiatement' d='Shop.Theme.Catalog'}</span>
       <span class="ms-avail__delay">{l s='Expédié sous 48 h' d='Shop.Theme.Catalog'}</span>
     {elseif $msA.state == 'on_order'}
-      <span class="ms-avail__label">{l s='En stock constructeur' d='Shop.Theme.Catalog'}</span>
+      <span class="ms-avail__label">{l s='Disponible sur commande' d='Shop.Theme.Catalog'}</span>
       <span class="ms-avail__delay">{l s='Expédié sous 5 à 7 jours' d='Shop.Theme.Catalog'}</span>
     {elseif $msA.state == 'preorder'}
       <span class="ms-avail__label">{l s='Précommande' d='Shop.Theme.Catalog'}</span>
