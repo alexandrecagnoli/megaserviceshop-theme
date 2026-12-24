@@ -547,7 +547,7 @@ class CategoryController extends CategoryControllerCore
         }
 
         $rows = Db::getInstance()->executeS(
-            'SELECT `id_moto`, `marque`, `core_name`, `type`, `annee`, `picture_main`
+            'SELECT `id_moto`, `marque`, `core_name`, `type`, `annee`, `picture_main`, `picture_cycle`, `picture_moteur`
                FROM `' . $table . '`
               WHERE `active` = 1 AND (' . implode(' OR ', $pairs) . ')
               ORDER BY `annee` DESC'
@@ -571,7 +571,7 @@ class CategoryController extends CategoryControllerCore
             }
 
             if ($models[$key]['picture'] === '') {
-                $models[$key]['picture'] = $this->motoPictureUrl((string) $r['picture_main']);
+                $models[$key]['picture'] = $this->motoPictureUrlFromRow($r);
             }
 
             $models[$key]['years'][] = [
@@ -626,6 +626,20 @@ class CategoryController extends CategoryControllerCore
      * Même garde-fou que MotoController::partieImageUrl : un fichier absent rend
      * '' plutôt qu'une image cassée, le template a sa réserve.
      */
+    /**
+     * Photo d'une moto depuis sa ligne `ms_moto` : règle commune de
+     * MsMoto::pictureUrlFromRow() (photo du modèle, puis photo de partie).
+     * Sans le module microfiches, on garde la seule photo du modèle.
+     */
+    private function motoPictureUrlFromRow(array $row)
+    {
+        if ($this->motoClassesAvailable()) {
+            return MsMoto::pictureUrlFromRow($row);
+        }
+
+        return $this->motoPictureUrl(isset($row['picture_main']) ? (string) $row['picture_main'] : '');
+    }
+
     private function motoPictureUrl($relative)
     {
         $rel = trim((string) $relative);
@@ -874,7 +888,7 @@ class CategoryController extends CategoryControllerCore
         }
 
         $row = Db::getInstance()->getRow(
-            'SELECT `marque`, `annee`, `core_name`, `nom_fr`, `picture_main`
+            'SELECT `marque`, `annee`, `core_name`, `nom_fr`, `picture_main`, `picture_cycle`, `picture_moteur`
              FROM `' . _DB_PREFIX_ . 'ms_moto`
              WHERE `id_moto` = ' . (int) $idMoto . ' AND `active` = 1'
         );
@@ -898,7 +912,8 @@ class CategoryController extends CategoryControllerCore
             // générique du thème EN DUR : le bandeau montrait donc la même moto
             // quelle que soit celle du garage, alors que le hub, lui, affichait
             // la bonne. Même réserve qu'ailleurs si le fichier manque.
-            'picture_url' => $this->motoPictureUrl((string) $row['picture_main']),
+            // Règle commune MsMoto : photo de partie à défaut de photo du modèle.
+            'picture_url' => $this->motoPictureUrlFromRow($row),
         ];
     }
 
