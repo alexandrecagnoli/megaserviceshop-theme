@@ -130,8 +130,10 @@ class Megaservice_availability extends Module
             'SELECT id_product, id_product_attribute, id_customization, id_address_delivery
              FROM ' . _DB_PREFIX_ . 'cart_product WHERE id_cart = ' . (int) $cart->id
         ) ?: [];
+        $removed = [];
         foreach ($lines as $line) {
             if (MsAvailabilityRule::isNotSellableProduct((int) $line['id_product'])) {
+                $removed[] = (int) $line['id_product'];
                 // SQL direct : Cart::deleteProduct() recalcule les prix (même plantage).
                 Db::getInstance()->delete(
                     'cart_product',
@@ -140,6 +142,38 @@ class Megaservice_availability extends Module
                     . ' AND id_customization = ' . (int) $line['id_customization']
                 );
             }
+        }
+        if ($removed) {
+            $this->notifyRemoved(array_unique($removed));
+        }
+    }
+
+    /**
+     * Avertissement visible du client : déposé dans la session, PrestaShop
+     * l'affiche sur la page rendue (tunnel, ou panier s'il redirige).
+     */
+    private function notifyRemoved(array $ids)
+    {
+        $lang  = (int) $this->context->language->id;
+        $names = [];
+        foreach ($ids as $id) {
+            $names[] = Product::getProductName($id, null, $lang) ?: ('#' . $id);
+        }
+        $msg = $this->trans(
+            'Retiré de votre panier, car non vendu en ligne : %s.',
+            [implode(', ', $names)],
+            'Modules.Megaserviceavailability.Shop'
+        );
+        if (session_status() === PHP_SESSION_NONE) {
+            @session_start();
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $prev = isset($_SESSION['notifications']) ? (json_decode($_SESSION['notifications'], true) ?: []) : [];
+            $prev['warning'] = array_merge(isset($prev['warning']) ? (array) $prev['warning'] : [], [$msg]);
+            foreach (['error', 'success', 'info'] as $k) {
+                $prev[$k] = isset($prev[$k]) ? (array) $prev[$k] : [];
+            }
+            $_SESSION['notifications'] = json_encode($prev);
         }
     }
 
