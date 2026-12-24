@@ -957,7 +957,7 @@ Même chemin de code depuis le back-office (`AjaxImport::submitAddDb`) : **tout 
 
 **Fix proposé** : un blocage côté serveur, indépendant des données (contrôle de la catégorie dans le module au moment de l'ajout au panier ou au contrôle du tunnel), et le marquage « non commandable » dans l'outil d'export.
 
-**Statut** : ouvert. Le marquage est délégué au chat de l'outil d'export.
+**Statut** : 🟢 blocage serveur en place (24/12, branche `feat/microfiches-achat-2`) : ajout refusé (AJAX : « Ce produit n'est pas vendu en ligne. » ; accès direct : renvoi vers la fiche) et retrait à l'entrée du tunnel, quel que soit `available_for_order`. Reste le marquage dans l'outil d'export (délégué). Les 3 produits physiques classés en 815 (Lock cylinder kit, Indicator adapter, Adapter plate) restent bloqués tant qu'ils ne sont pas reclassés.
 
 ---
 
@@ -1017,4 +1017,16 @@ Même chemin de code depuis le back-office (`AjaxImport::submitAddDb`) : **tout 
 
 **Impact** : précommande et stock constructeur affichés d'après l'état du 16/12.
 
-**Statut** : à diagnostiquer par le chat des imports. Aucune action dans le chantier REC-8, qui a pour consigne de ne pas toucher aux imports de nuit.
+**Cause identifiée (24/12, lecture seule)** : le drapeau global du module `baautoimpor_is_run` vaut 1 depuis le 01/12 à 04:00 et la file `baautoimpor_id_queue` est figée sur « 11,14,15 » depuis le 01/12 à 03:00. Le module se croit en cours d'import. Les jobs KTM (14) et GASGAS (15) n'ont plus tourné depuis leurs lancements manuels du 30/11 ; depuis le 17/12, le job HQV (11) repasse chaque heure sur les 6 mêmes produits (141338 à 141343). La garde refuse sa photographie parce qu'elle lit ce drapeau (`is_run = 1`), alors que sa commande `watch` ne regarde que les jobs au statut 2 et répond « aucun import en cours ».
+
+**Statut** : diagnostic posé, rien de modifié. Remettre le drapeau à 0 relancerait les imports complets (qui réécrivent aussi `active`, la visibilité, etc.) : décision d'Alex requise. Alternative chiffrée : mise à jour ciblée des seuls champs date et commandable.
+
+---
+
+## 🔴 Imports ba_importer — identifiants FTP constructeur stockés en clair en base
+
+**Contexte** : la configuration des jobs (`ps_ba_cronjobs_importer.CONFIGN_DATA_POST`) contient l'identifiant et le mot de passe FTP du compte concessionnaire en clair. Tout accès en lecture à la base (sauvegardes, dumps quotidiens, scripts) les expose.
+
+**Fix proposé** : restreindre l'accès aux dumps, changer le mot de passe après la mise en production, et vérifier si le module peut lire ces valeurs depuis un fichier hors base.
+
+**Statut** : ouvert, signalé le 24/12.
