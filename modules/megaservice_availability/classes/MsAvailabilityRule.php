@@ -218,7 +218,10 @@ class MsAvailabilityRule
         $shop  = (int) Context::getContext()->shop->id;
         $lang  = (int) Context::getContext()->language->id;
         $rows = Db::getInstance(_PS_USE_SQL_SLAVE_)->executeS(
-            'SELECT ps.id_product, ps.active, ps.available_for_order, ps.available_date, ps.show_price,
+            'SELECT ps.id_product, ps.active, ps.available_for_order,
+                    -- Déclinaison par défaut datée : sa date prime (comme sur la fiche).
+                    IF(pasd.available_date > "1000-01-01", pasd.available_date, ps.available_date) AS available_date,
+                    ps.show_price,
                     ps.id_category_default, ps.cache_default_attribute, p.ean13,
                     pl.link_rewrite, cl.link_rewrite AS category_rewrite,
                     COALESCE(sa.quantity, 0) AS store_qty,
@@ -229,6 +232,8 @@ class MsAvailabilityRule
              LEFT JOIN ' . $p . 'category_lang cl ON cl.id_category = ps.id_category_default AND cl.id_lang = ' . $lang . ' AND cl.id_shop = ' . $shop . '
              LEFT JOIN ' . $p . 'stock_available sa ON sa.id_product = ps.id_product
                     AND sa.id_product_attribute = IFNULL(ps.cache_default_attribute, 0) AND sa.id_shop IN (0, ' . $shop . ')
+             LEFT JOIN ' . $p . 'product_attribute_shop pasd ON pasd.id_product = ps.id_product
+                    AND pasd.id_shop = ' . $shop . ' AND pasd.default_on = 1
              LEFT JOIN (
                  SELECT pa0.id_product, COUNT(*) AS nb,
                         MIN(pa0.reference = "" AND pas0.price = 0 AND pas0.weight = 0) AS neutral
@@ -273,6 +278,25 @@ class MsAvailabilityRule
         $qty = $isCartLine ? (int) $product['cart_quantity'] : 1;
 
         return self::compute($d, $qty, $surface, self::extendedPurchase(), null, self::notSellableCategories());
+    }
+
+    /**
+     * Ligne de commande (page de confirmation) : pas de stock ni de date dans la
+     * ligne, on relit le produit (une requête par ligne, quelques lignes au plus)
+     * et on applique la quantité commandée.
+     *
+     * @param array|\ArrayAccess $line
+     */
+    public static function forOrderLine($line)
+    {
+        $id  = (int) ($line['product_id'] ?? ($line['id_product'] ?? 0));
+        $qty = (int) ($line['product_quantity'] ?? ($line['quantity'] ?? 1));
+        $row = $id ? (self::forProducts([$id], self::SURFACE_CATALOG)[$id] ?? null) : null;
+        if (!$row) {
+            return null;
+        }
+
+        return self::compute($row, $qty, self::SURFACE_CATALOG, self::extendedPurchase(), null, self::notSellableCategories());
     }
 
     private static function normalizeDate($date)
